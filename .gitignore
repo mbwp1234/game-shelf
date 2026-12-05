@@ -1,0 +1,15 @@
+# The collection never lives in this repo. It lives in the app's data_dir on your own storage.
+data/
+app/
+HANDOFF.md
+games.js
+covers/
+got.json
+settings.json
+*.webp
+*.jpg
+*.jpeg
+*.png
+*.local.*
+shots/
+.DS_Store
