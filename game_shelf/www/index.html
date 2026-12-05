@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Game Shelf</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800;112,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby, a collector looking at his own shelf
+   IDEA a store wall of box art, one shelf per system, labelled like his own custom covers
+   PICTURE the cover wall itself: uniform 2:3 tiles, real box art, banner-style covers where art is missing
+   COLOUR near-black wall so the art carries the colour, white type, system colours on labels; light theme is a white wall
+   TYPE Archivo expanded 900 + Inter
+   LAYOUT modest title and counts, sticky bar with system chips, then shelves of covers; phone gets 3 across */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f5,#0f1012);--ink:light-dark(#121214,#f3f3f4);--mute:light-dark(#5f6269,#9a9ea6);--line:light-dark(#dcdde0,#24262b);--panel:light-dark(#ffffff,#1a1b1f);--red:light-dark(#d9001b,#ff4f63);--redbg:light-dark(#fde8ea,#3a1418);--gold:light-dark(#a87100,#f5b301);--goldbg:light-dark(#fff3d1,#33290c);--cw:150px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-left:max(4vw,16px,var(--sa-left,env(safe-area-inset-left,0px)));padding-right:max(4vw,16px,var(--sa-right,env(safe-area-inset-right,0px)))}
+.wrap{max-width:1400px;margin:0 auto}
+header.band{padding-block:clamp(24px,3.5vw,44px) 18px}
+.head{display:flex;flex-wrap:wrap;gap:14px 40px;align-items:flex-end;justify-content:space-between}
+h1{font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:900;font-size:clamp(34px,5vw,50px);line-height:1.02;letter-spacing:-.02em;margin:0}
+.stats{display:flex;gap:28px;flex-wrap:wrap}
+.stat b{display:block;font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:900;font-size:clamp(26px,3.6vw,36px);line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--mute)}
+.stat.r b{color:var(--red)}
+.bar{position:sticky;top:var(--sa-top,env(safe-area-inset-top,0px));z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-block:10px}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:var(--sa-top,env(safe-area-inset-top,0px));background:var(--bg);z-index:6}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:flex;border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;flex:0 0 auto}
+.seg button{font:inherit;font-size:14px;font-weight:600;border:0;background:none;color:var(--ink);padding:0 14px;min-height:40px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+input[type=search]{font:inherit;font-size:16px;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);min-height:43px;flex:1 1 200px}
+input[type=search]:focus{outline:2px solid var(--ink);outline-offset:-1px}
+.size{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.size input{width:110px;accent-color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;font:inherit;font-size:13px;font-weight:600;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:0 12px;min-height:34px;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:7px}
+.chip i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--mute))}
+.chip small{color:var(--mute);font-weight:500;font-variant-numeric:tabular-nums}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.chip[aria-pressed=true] small{color:inherit;opacity:.7}
+main.band{padding-bottom:60px}
+.shelf{margin-top:30px;scroll-margin-top:130px}
+.shelf h2{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;font-family:Archivo,Inter,sans-serif;font-stretch:112%;font-weight:800;font-size:24px;letter-spacing:-.01em}
+.shelf h2 .lb{background:var(--c);color:#fff;padding:3px 12px 4px;border-radius:5px;line-height:1.2}
+.shelf h2 small{font-family:Inter,sans-serif;font-weight:500;font-size:14px;color:var(--mute)}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--cw)*var(--wm,1)),1fr));gap:22px 16px}
+.cv{margin:0;align-self:start;display:block;cursor:pointer;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left}
+.art{position:relative;aspect-ratio:var(--ar,2/3);border-radius:6px;overflow:hidden;background:var(--c,#333);box-shadow:0 1px 2px rgba(0,0,0,.25),0 6px 16px -8px rgba(0,0,0,.45);transition:transform .15s ease}
+.cv:hover .art,.cv:focus-visible .art{transform:translateY(-3px)}
+.cv:focus-visible{outline:none}
+.cv:focus-visible .art{outline:3px solid var(--ink);outline-offset:3px}
+.art .bg{position:absolute;inset:-12%;background-size:cover;background-position:center;filter:blur(16px) saturate(1.2);opacity:.85}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:var(--fit,contain)}
+.gen{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 70%,#fff 10%),color-mix(in srgb,var(--c) 55%,#000))}
+.gen .bn{background:var(--c);color:#fff;font:800 13px/1 Archivo,Inter,sans-serif;font-stretch:112%;padding:9px 10px;letter-spacing:.01em;border-bottom:2px solid rgba(255,255,255,.25)}
+.gen .tt{flex:1;display:flex;align-items:flex-end;padding:12px 10px 14px;color:#fff;font:900 clamp(15px,calc(var(--cw)*.13),26px)/1.02 Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere;text-shadow:0 1px 8px rgba(0,0,0,.35)}
+.cap{display:block;margin-top:8px;font-size:13.5px;font-weight:600;line-height:1.3}
+.got-tag{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;color:var(--red)}
+.empty{padding:50px 0;color:var(--mute)}
+.lb-wrap{position:fixed;inset:0;z-index:20;background:rgba(5,5,7,.82);display:grid;place-items:center;padding:24px max(16px,var(--sa-right,env(safe-area-inset-right,0px))) 24px max(16px,var(--sa-left,env(safe-area-inset-left,0px)))}
+.lb-card{display:grid;grid-template-columns:auto minmax(0,300px);gap:24px;align-items:center;max-width:860px;color:#f3f3f4}
+.lb-card .art{width:min(420px,60vw);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lb-card h3{font:900 clamp(26px,3.6vw,38px)/1.05 Archivo,Inter,sans-serif;font-stretch:112%;margin:8px 0 10px;letter-spacing:-.01em}
+.lb-card .sys{display:inline-block;background:var(--c);color:#fff;font-weight:700;font-size:13px;padding:3px 10px;border-radius:4px}
+.lb-card p{color:#b9bcc3;font-size:14px;margin:0 0 16px}
+.lb-nav{display:flex;gap:8px}
+.lb-nav button{font:inherit;font-size:14px;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid #5a5d66;background:none;color:#f3f3f4;cursor:pointer}
+.lb-nav button:hover{border-color:#fff}
+.hunt-sec{margin-top:30px}
+.tb{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:4px;background:var(--red);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4);letter-spacing:.01em}
+.tb.D{background:#3c3f46}.tb.G{background:#f5b301;color:#1a1300}
+.gk{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,10,12,.55);color:#fff;font-weight:800;font-size:15px}
+.lbt{position:static;display:inline-block;margin:0 0 10px;font-size:12px}
+.lb-card .lbn{color:#e6e7ea;font-size:15px;line-height:1.45;margin:0 0 10px}
+.lbgot{font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#fff;color:#111;cursor:pointer;margin:0 0 14px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.hc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;border:1px solid var(--line);border-left:5px solid var(--red);border-radius:6px;padding:11px 12px;background:var(--panel)}
+.hc.D{border-left-color:var(--mute)}.hc.G{border-left-color:var(--gold)}
+.hc .t{font-weight:700;font-size:15px;line-height:1.3}
+.hc .n{grid-column:1/-1;font-size:13.5px;color:var(--mute);line-height:1.4}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--redbg);color:var(--red);align-self:start}
+.tag.D{background:var(--bg);color:var(--mute)}.tag.G{background:var(--goldbg);color:var(--gold)}
+.gb{grid-column:1/-1;justify-self:start;font:inherit;font-size:13px;font-weight:600;border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:6px;padding:0 10px;min-height:32px;cursor:pointer;margin-top:4px}
+.hc.got{opacity:.55}.hc.got .t{text-decoration:line-through}
+.hc.got .gb{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tiers{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.foot{color:var(--mute);font-size:13px;border-top:1px solid var(--line);margin-top:44px;padding-top:16px}
+@media(max-width:600px){:root{--cw:96px}.wall{gap:16px 10px}.cap{font-size:12.5px}.size{display:none}.lb-card{grid-template-columns:1fr;justify-items:center;text-align:center}.lb-card .art{width:min(260px,70vw)}.lb-nav{justify-content:center}}
+@media(prefers-reduced-motion:reduce){.art{transition:none}}
+/* Inside Home Assistant: the menu button shows only once HA has handed its bar over (kiosk),
+   the Home orb only on a phone. */
+h1{display:flex;align-items:center;gap:12px}
+.hamenu,.homeorb{display:none;flex:none;width:44px;height:44px;border-radius:50%;border:0;padding:0;cursor:pointer;align-items:center;justify-content:center}
+.hamenu{background:var(--panel);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.hamenu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.homeorb{background:linear-gradient(160deg,#9cc8f2,#dfeefc)}
+.homeorb svg{width:22px;height:22px;fill:#1d2430}
+:root.ha-menu .hamenu{display:flex}
+@media(max-width:600px){:root.ha-menu .homeorb{display:flex}}
+.miss{max-width:520px;padding:40px 0}.miss h2{font:800 24px/1.2 Archivo,Inter,sans-serif;font-stretch:112%;margin:0 0 8px}.miss p{color:var(--mute);margin:0}
+</style>
+</head>
+<body>
+
+
+<header class="band">
+<div class="wrap head">
+  <h1><button class="hamenu" type="button" id="hamenu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button class="homeorb" type="button" id="homeorb" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9,13H15V19H18V10L12,5.5L6,10V19H9V13M4,21V9L12,3L20,9V21H4Z"/></svg></button><span id="ttl">Game Shelf</span></h1>
+  <div class="stats">
+    <div class="stat"><b id="sOwn">0</b><span>games owned</span></div>
+    <div class="stat"><b id="sSys">0</b><span>systems</span></div>
+    <div class="stat r"><b id="sWant">0</b><span>on the hunt list</span></div>
+  </div>
+</div>
+</header>
+
+<div class="band bar">
+<div class="wrap">
+  <div class="ctrls">
+    <div class="seg" id="view"><button data-v="shelf" aria-pressed="true">Collection</button><button data-v="hunt" aria-pressed="false">Hunt list</button></div>
+    <div class="seg" id="sort"><button data-s="sys" aria-pressed="true">By system</button><button data-s="az" aria-pressed="false">A–Z</button></div>
+    <input type="search" id="q" placeholder="Search your games" aria-label="Search">
+    <label class="size">Size <input type="range" id="size" min="110" max="230" value="150"></label>
+  </div>
+  <div class="chips" id="chips"></div>
+</div>
+</div>
+
+<main class="band">
+<div class="wrap">
+  <div id="out"></div>
+  <p class="foot">Box art from the libretro thumbnail sets, TheGamesDB and Steam. <span id="gotwhere">Hunt-list "got it" marks are shared across your devices.</span></p>
+</div>
+</main>
+
+<div class="lb-wrap" id="lb" hidden></div>
+
+<script src="games.js"></script>
+<script>
+(async()=>{
+if(!window.GAME_DATA){document.querySelector("header .stats").hidden=true;document.querySelector(".bar").hidden=true;document.querySelector(".foot").hidden=true;document.getElementById("out").innerHTML='<div class="miss"><h2>Can\u2019t reach the games folder</h2><p>The add-on reads games.js and covers/ from its data folder (the data_dir option). Check that the network storage is mounted, then reload.</p></div>';return}
+const {P,OWN,COVERS}=window.GAME_DATA;
+const COL={GB:"#7d8087",GBC:"#6a3fb5",GBA:"#3f3a9e",DS:"#4a4e57",["3DS"]:"#c8102e",N64:"#1d7a3c",GC:"#5b4fcf",Wii:"#5e7f9c",WiiU:"#0098c7",PS2:"#13348a",X360:"#107c10",SNES:"#5b4a9e",PS1:"#4d4f55"};
+const SHORT={GB:"GAME BOY",GBC:"GAME BOY COLOR",GBA:"GAME BOY ADVANCE",DS:"NINTENDO DS",["3DS"]:"NINTENDO 3DS",N64:"NINTENDO 64",GC:"GAMECUBE",Wii:"Wii",WiiU:"Wii U",PS2:"PlayStation 2",X360:"XBOX 360",SNES:"SUPER NINTENDO",PS1:"PlayStation"};
+const TN={E:"Essential",D:"Deep cut",G:"Grail"};
+const SYSAR={};Object.keys(COL).forEach(k=>{const a=Object.entries(COVERS).filter(([key])=>key.startsWith(k+"|")).map(([,v])=>v.ar).sort((x,y)=>x-y);SYSAR[k]=a.length?a[a.length>>1]:0.71});
+P.forEach(p=>{p.own=OWN[p.id]||[];p.items=p.want.trim().split("\n").map(l=>{const[t,n,d]=l.split("|");return{tier:t,title:n,note:d,key:p.id+"|"+n}})});
+/* "Got it" marks live in got.json in the data folder (POST api/got), so every device
+   sees the same list. Marks this browser kept before that are handed over once, on the
+   first load that finds the server. With no server (the page opened as a file) they stay
+   in localStorage, as before. */
+let got={},shared=false;
+const local=()=>{try{return JSON.parse(localStorage.getItem("gh-got")||"{}")||{}}catch(e){return{}}};
+const api=async(method,url,b)=>{const r=await fetch(url,{method,headers:b?{"Content-Type":"application/json"}:{},body:b?JSON.stringify(b):undefined,cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json()};
+try{
+  const s=await api("GET","api/state");shared=s.mounted;got=s.got||{};
+  if(s.title){document.getElementById("ttl").textContent=s.title;document.title=s.title}
+  const old=Object.keys(local()).filter(k=>!got[k]);
+  if(shared&&old.length){const r=await api("POST","api/got",{ops:old.map(key=>({key,on:true}))});got=r.got;try{localStorage.removeItem("gh-got")}catch(e){}}
+}catch(e){got=local()}
+if(!shared)document.getElementById("gotwhere").textContent='Hunt-list "got it" marks are saved in this browser.';
+const mark=(k,on)=>{on?got[k]=1:delete got[k];
+  if(!shared){try{localStorage.setItem("gh-got",JSON.stringify(got))}catch(e){}return}
+  api("POST","api/got",{key:k,on}).then(r=>{got=r.got;render();if(cur>=0)openLb(Math.min(cur,shown.length-1))}).catch(()=>{on?delete got[k]:got[k]=1;render();if(cur>=0)openLb(Math.min(cur,shown.length-1));alertBar("Couldn\u2019t save that mark. Try again.")})};
+const alertBar=t=>{let b=document.getElementById("gserr");if(!b){b=document.createElement("div");b.id="gserr";b.setAttribute("role","alert");b.style.cssText="position:fixed;left:50%;bottom:calc(20px + var(--sa-bottom,env(safe-area-inset-bottom,0px)));transform:translateX(-50%);background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:10px 16px;border-radius:10px;z-index:30";document.body.appendChild(b)}b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),4000)};
+let pref={};
+try{pref=JSON.parse(localStorage.getItem("gs-pref")||"{}")||{}}catch(e){pref={}}
+const st={view:"shelf",sort:pref.sort||"sys",q:"",sys:"",size:pref.size||150};
+const $=s=>document.querySelector(s);
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const norm=s=>s.normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const sortKey=t=>norm(t).replace(/^(the|a) /,"");
+function games(){
+  const g=[];
+  P.forEach(p=>{p.own.forEach(t=>g.push({sys:p.id,title:t,cover:COVERS[p.id+"|"+t]}));p.items.forEach(i=>{if(got[i.key])g.push({sys:p.id,title:i.title,cover:COVERS[i.key],isNew:true})})});
+  return g;
+}
+function art(g){
+  const a=el("div","art");a.style.setProperty("--c",COL[g.sys]);
+  if(g.cover){
+    const bg=el("div","bg");bg.style.backgroundImage='url("'+g.cover.src+'")';a.appendChild(bg);
+    const im=el("img");im.src=g.cover.src;im.alt=g.title;im.loading="lazy";im.decoding="async";a.appendChild(im);
+  }else{
+    const gn=el("div","gen");gn.appendChild(el("div","bn",SHORT[g.sys]));gn.appendChild(el("div","tt",g.title));a.appendChild(gn);
+  }
+  return a;
+}
+let shown=[];
+function tile(g){
+  const b=el("button","cv");b.type="button";b.style.setProperty("--c",COL[g.sys]);
+  const a=art(g);
+  if(g.hunt){a.appendChild(el("span","tb "+g.hunt.tier,TN[g.hunt.tier]));if(got[g.hunt.key]){b.classList.add("got");a.appendChild(el("span","gk","✓ Got it"))}}
+  b.appendChild(a);
+  const c=el("span","cap",g.title);if(g.isNew)c.appendChild(el("span","got-tag","new"));b.appendChild(c);
+  const idx=shown.length;shown.push(g);b.onclick=()=>openLb(idx);
+  return b;
+}
+function chips(all){
+  const c=$("#chips");c.textContent="";
+  const mk=(id,label,n)=>{const b=el("button","chip");b.type="button";b.setAttribute("aria-pressed",st.sys===id);if(id){b.style.setProperty("--c",COL[id]);b.appendChild(el("i"))}b.append(label+" ");b.appendChild(el("small",null,String(n)));b.onclick=()=>{st.sys=st.sys===id?"":id;render();window.scrollTo({top:0,behavior:"smooth"})};c.appendChild(b)};
+  if(st.view==="shelf"){
+    mk("","All",all.length);
+    P.forEach(p=>{const n=all.filter(g=>g.sys===p.id).length;if(n)mk(p.id,p.name,n)});
+  }else{
+    const left=k=>P.find(p=>p.id===k).items.filter(i=>!got[i.key]).length;
+    mk("","All",P.reduce((s,p)=>s+left(p.id),0));
+    P.forEach(p=>mk(p.id,p.name,left(p.id)));
+  }
+}
+function render(){
+  document.documentElement.style.setProperty("--cw",window.innerWidth<=600?"96px":st.size+"px");
+  const all=games();
+  $("#sOwn").textContent=all.length;
+  $("#sSys").textContent=new Set(all.map(g=>g.sys)).size;
+  $("#sWant").textContent=P.reduce((s,p)=>s+p.items.filter(i=>!got[i.key]).length,0);
+  chips(all);
+  $("#sort").style.display=st.view==="shelf"?"":"none";
+    $("#q").placeholder=st.view==="shelf"?"Search your games":"Search the hunt list";
+  const out=$("#out");out.textContent="";shown=[];
+  const q=norm(st.q.trim());
+  if(st.view==="hunt")return hunt(out,q);
+  let list=all.filter(g=>(!st.sys||g.sys===st.sys)&&(!q||norm(g.title).includes(q)));
+  if(!list.length){out.appendChild(el("p","empty","No games match that search."));return}
+  if(st.sort==="az"&&!st.sys){
+    list.sort((a,b)=>sortKey(a.title).localeCompare(sortKey(b.title)));
+    const s=el("section","shelf");const w=el("div","wall");list.forEach(g=>w.appendChild(tile(g)));s.appendChild(w);out.appendChild(s);return;
+  }
+  P.forEach(p=>{
+    let gs=list.filter(g=>g.sys===p.id);if(!gs.length)return;
+    if(st.sort==="az")gs.sort((a,b)=>sortKey(a.title).localeCompare(sortKey(b.title)));
+    const s=el("section","shelf");s.style.setProperty("--c",COL[p.id]);
+    const ar=SYSAR[p.id];s.style.setProperty("--ar",String(ar));s.style.setProperty("--fit","cover");s.style.setProperty("--wm",String(Math.max(1,ar*0.8).toFixed(2)));
+    const h=el("h2");h.appendChild(el("span","lb",p.name));h.appendChild(el("small",null,gs.length+(gs.length===1?" game":" games")));s.appendChild(h);
+    const w=el("div","wall");gs.forEach(g=>w.appendChild(tile(g)));s.appendChild(w);out.appendChild(s);
+  });
+}
+const tierOn=new Set(["E","D","G"]);
+function hunt(out,q){
+  const tr=el("div","tiers");
+  [["E","Essential"],["D","Deep cut"],["G","Grail / import"]].forEach(([t,l])=>{const b=el("button","chip",l);b.type="button";b.setAttribute("aria-pressed",tierOn.has(t));b.onclick=()=>{tierOn.has(t)?tierOn.delete(t):tierOn.add(t);render()};tr.appendChild(b)});
+  out.appendChild(tr);
+  let any=false;
+  P.forEach(p=>{
+    if(st.sys&&st.sys!==p.id)return;
+    const items=p.items.filter(i=>tierOn.has(i.tier)&&(!q||norm(i.title+" "+i.note).includes(q)));
+    if(!items.length)return;any=true;
+    const s=el("section","hunt-sec shelf");s.style.setProperty("--c",COL[p.id]);
+    const h=el("h2");h.appendChild(el("span","lb",p.name));h.appendChild(el("small",null,items.filter(i=>!got[i.key]).length+" to hunt"));s.appendChild(h);
+    if(p.note)s.appendChild(el("p",null,p.note)).style.cssText="margin:-6px 0 12px;color:var(--mute);font-size:14px";
+    const ar=SYSAR[p.id];s.style.setProperty("--ar",String(ar));s.style.setProperty("--fit","cover");s.style.setProperty("--wm",String(Math.max(1,ar*0.8).toFixed(2)));
+    const w=el("div","wall");
+    items.forEach(i=>w.appendChild(tile({sys:p.id,title:i.title,cover:COVERS[i.key],hunt:i})));
+    s.appendChild(w);out.appendChild(s);
+  });
+  if(!any)out.appendChild(el("p","empty","Nothing matches."));
+}
+let cur=-1;
+function openLb(i){
+  cur=i;const g=shown[i];const lb=$("#lb");lb.textContent="";
+  const card=el("div","lb-card");card.style.setProperty("--c",COL[g.sys]);
+  const a=art(g);a.querySelector("img")?.removeAttribute("loading");card.appendChild(a);
+  const side=el("div");side.appendChild(el("span","sys",P.find(p=>p.id===g.sys).name));side.appendChild(el("h3",null,g.title));
+  if(g.hunt){side.appendChild(el("span","tb lbt "+g.hunt.tier,TN[g.hunt.tier]));side.appendChild(el("p","lbn",g.hunt.note))}
+  side.appendChild(el("p",null,(i+1)+" of "+shown.length+(g.isNew?" · added from your hunt list":"")));
+  if(g.hunt){const gb=el("button","lbgot",got[g.hunt.key]?"✓ Got it (on your shelf)":"Mark as got");gb.type="button";gb.onclick=e=>{e.stopPropagation();const k=g.hunt.key;mark(k,!got[k]);const keep=cur;render();openLb(Math.min(keep,shown.length-1))};side.appendChild(gb)}
+  const nav=el("div","lb-nav");
+  [["‹ Prev",-1],["Next ›",1]].forEach(([l,d])=>{const b=el("button",null,l);b.type="button";b.onclick=e=>{e.stopPropagation();openLb((cur+d+shown.length)%shown.length)};nav.appendChild(b)});
+  const x=el("button",null,"Close");x.type="button";x.onclick=closeLb;nav.appendChild(x);
+  side.appendChild(nav);card.appendChild(side);card.onclick=e=>e.stopPropagation();
+  lb.appendChild(card);lb.hidden=false;lb.onclick=closeLb;
+}
+function closeLb(){$("#lb").hidden=true;cur=-1}
+document.addEventListener("keydown",e=>{if($("#lb").hidden)return;if(e.key==="Escape")closeLb();if(e.key==="ArrowRight")openLb((cur+1)%shown.length);if(e.key==="ArrowLeft")openLb((cur-1+shown.length)%shown.length)});
+document.querySelectorAll("#view button").forEach(b=>b.onclick=()=>{st.view=b.dataset.v;st.sys="";document.querySelectorAll("#view button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()});
+document.querySelectorAll("#sort button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.s===st.sort);b.onclick=()=>{st.sort=b.dataset.s;pref.sort=st.sort;try{localStorage.setItem("gs-pref",JSON.stringify(pref))}catch(e){}document.querySelectorAll("#sort button").forEach(x=>x.setAttribute("aria-pressed",x===b));render()}});
+$("#q").oninput=e=>{st.q=e.target.value;render()};
+const sz=$("#size");sz.value=st.size;sz.oninput=()=>{st.size=+sz.value;document.documentElement.style.setProperty("--cw",st.size+"px")};
+sz.onchange=()=>{pref.size=st.size;try{localStorage.setItem("gs-pref",JSON.stringify(pref))}catch(e){}};
+let rw=window.innerWidth<=600;window.addEventListener("resize",()=>{const n=window.innerWidth<=600;if(n!==rw){rw=n;render()}});
+render();
+})();
+</script>
+<script>
+/* Inside Home Assistant on a phone, HA's own bar goes away and the page draws the sidebar
+   button itself, through HA's app-frame protocol (ha-panel-app). Ask for HA's properties; when
+   it says narrow, ask again with kioskMode (HA hides its bar) and handleSafeArea (HA stops
+   padding the frame and sends the notch sizes). Wide screens keep HA's docked sidebar, unless
+   HA is set to "Always hide the sidebar" (HA keeps that in this origin's localStorage): then the
+   sidebar is a drawer at every width and the button shows there too. An HA that does not
+   answer leaves the page exactly as it was: the buttons only show under :root.ha-menu. */
+(()=>{
+  const root=document.documentElement,post=m=>{try{window.parent.postMessage(m,"*")}catch(e){}};
+  let kiosk=false,narrow=false;
+  const sbHidden=()=>{try{return JSON.parse(localStorage.getItem("dockedSidebar"))==="always_hidden"}catch(e){return false}};
+  const want=on=>{
+    if(on&&!kiosk){kiosk=true;post({type:"home-assistant/subscribe-properties",kioskMode:true,handleSafeArea:true})}
+    else if(!on&&kiosk){kiosk=false;post({type:"home-assistant/unsubscribe-properties"});post({type:"home-assistant/subscribe-properties"})}
+  };
+  if(window.parent!==window){
+    window.addEventListener("storage",e=>{if(e.key==="dockedSidebar")want(narrow||sbHidden())});
+    window.addEventListener("message",e=>{
+      if(e.source!==window.parent)return;
+      const d=e.data||{};if(d.type!=="home-assistant/properties")return;
+      narrow=!!d.narrow;want(narrow||sbHidden());
+      const ins=d.safeAreaInsets||{};
+      for(const k of["top","right","bottom","left"])kiosk?root.style.setProperty("--sa-"+k,ins[k]||"0px"):root.style.removeProperty("--sa-"+k);
+      root.classList.toggle("ha-menu",kiosk);
+    });
+    post({type:"home-assistant/subscribe-properties"});
+  }
+  // On a desk the menu opens the house drawer (Skylight's rail), HA's sidebar its last row;
+  // on a phone, or before Skylight has published its list here, HA's drawer.
+  const ha=()=>post({type:"home-assistant/toggle-menu"});
+  document.getElementById("hamenu").onclick=()=>{if(!narrow&&window.PurdyHouseDrawer&&window.PurdyHouseDrawer.open({onHA:ha}))return;ha()};
+  // Home: back to Skylight in the same HA window. The frame is same-origin, so this moves
+  // HA's own router the way HA's navigate() does; a frame it cannot reach gets a page load.
+  const HOME="/skylight-phone";
+  document.getElementById("homeorb").onclick=()=>{
+    try{const w=window.parent;if(w!==window){w.history.pushState(null,"",HOME);w.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:false}}));return}}catch(e){}
+    try{window.top.location.href=HOME}catch(e){location.href=HOME}
+  };
+})();
+</script>
+<script>
+/* house-drawer v1 BEGIN — canonical copy lives in purdy-cards/house/house-drawer.js.
+ * Every house app pastes this block verbatim; edit it there and re-sync.
+ *
+ * The desktop ☰ in the house apps. Skylight's rail, as a drawer: the same
+ * tabs, the same apps, the current app tinted, and "Home Assistant" last for
+ * HA's own sidebar. Skylight publishes the list to localStorage
+ * ("purdy-house-nav"); every app is same-origin, so panels and ingress frames
+ * both read it. Nothing published yet (Skylight never opened in this
+ * browser) → open() returns false and the caller opens HA's drawer instead,
+ * so the button can never strand anyone.
+ *
+ *   PurdyHouseDrawer.open({ hass?, dark?, onHA })  → true when it drew
+ */
+(function () {
+  "use strict";
+  var W = typeof window !== "undefined" ? window : null;
+  if (!W || (W.PurdyHouseDrawer && W.PurdyHouseDrawer.v >= 1)) return;
+  var KEY = "purdy-house-nav";
+  var FRESH_MS = 15 * 60 * 1000;
+  var ICONS = {"mdi:home-variant-outline":"M9,13H15V19H18V10L12,5.5L6,10V19H9V13M4,21V9L12,3L20,9V21H4Z","mdi:weather-night":"M17.75,4.09L15.22,6.03L16.13,9.09L13.5,7.28L10.87,9.09L11.78,6.03L9.25,4.09L12.44,4L13.5,1L14.56,4L17.75,4.09M21.25,11L19.61,12.25L20.2,14.23L18.5,13.06L16.8,14.23L17.39,12.25L15.75,11L17.81,10.95L18.5,9L19.19,10.95L21.25,11M18.97,15.95C19.8,15.87 20.69,17.05 20.16,17.8C19.84,18.25 19.5,18.67 19.08,19.07C15.17,23 8.84,23 4.94,19.07C1.03,15.17 1.03,8.83 4.94,4.93C5.34,4.53 5.76,4.17 6.21,3.85C6.96,3.32 8.14,4.21 8.06,5.04C7.79,7.9 8.75,10.87 10.95,13.06C13.14,15.26 16.1,16.22 18.97,15.95M17.33,17.97C14.5,17.81 11.7,16.64 9.53,14.5C7.36,12.31 6.2,9.5 6.04,6.68C3.23,9.82 3.34,14.64 6.35,17.66C9.37,20.67 14.19,20.78 17.33,17.97Z","mdi:thermostat":"M16.95,16.95L14.83,14.83C15.55,14.1 16,13.1 16,12C16,11.26 15.79,10.57 15.43,10L17.6,7.81C18.5,9 19,10.43 19,12C19,13.93 18.22,15.68 16.95,16.95M12,5C13.57,5 15,5.5 16.19,6.4L14,8.56C13.43,8.21 12.74,8 12,8A4,4 0 0,0 8,12C8,13.1 8.45,14.1 9.17,14.83L7.05,16.95C5.78,15.68 5,13.93 5,12A7,7 0 0,1 12,5M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12C22,6.47 17.5,2 12,2Z","mdi:play-box-outline":"M19,19H5V5H19M19,3H5A2,2 0 0,0 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5C21,3.89 20.1,3 19,3M10,8V16L15,12L10,8Z","mdi:view-grid-outline":"M3 11H11V3H3M5 5H9V9H5M13 21H21V13H13M15 15H19V19H15M3 21H11V13H3M5 15H9V19H5M13 3V11H21V3M19 9H15V5H19Z","mdi:chef-hat":"M12.5,1.5C10.73,1.5 9.17,2.67 8.67,4.37C8.14,4.13 7.58,4 7,4A4,4 0 0,0 3,8C3,9.82 4.24,11.41 6,11.87V19H19V11.87C20.76,11.41 22,9.82 22,8A4,4 0 0,0 18,4C17.42,4 16.86,4.13 16.33,4.37C15.83,2.67 14.27,1.5 12.5,1.5M12,10.5H13V17.5H12V10.5M9,12.5H10V17.5H9V12.5M15,12.5H16V17.5H15V12.5M6,20V21A1,1 0 0,0 7,22H18A1,1 0 0,0 19,21V20H6Z","mdi:car-wrench":"M20.96 16.45C20.97 16.3 21 16.15 21 16V16.5L20.96 16.45M11 16C11 16.71 11.15 17.39 11.42 18H6V19C6 19.55 5.55 20 5 20H4C3.45 20 3 19.55 3 19V11L5.08 5C5.28 4.42 5.84 4 6.5 4H17.5C18.16 4 18.72 4.42 18.92 5L21 11V16C21 13.24 18.76 11 16 11S11 13.24 11 16M8 13.5C8 12.67 7.33 12 6.5 12S5 12.67 5 13.5 5.67 15 6.5 15 8 14.33 8 13.5M19 10L17.5 5.5H6.5L5 10H19M22.87 21.19L18.76 17.08C19.17 16.04 18.94 14.82 18.08 13.97C17.18 13.06 15.83 12.88 14.74 13.38L16.68 15.32L15.33 16.68L13.34 14.73C12.8 15.82 13.05 17.17 13.93 18.08C14.79 18.94 16 19.16 17.05 18.76L21.16 22.86C21.34 23.05 21.61 23.05 21.79 22.86L22.83 21.83C23.05 21.65 23.05 21.33 22.87 21.19Z","mdi:account-voice":"M9,5A4,4 0 0,1 13,9A4,4 0 0,1 9,13A4,4 0 0,1 5,9A4,4 0 0,1 9,5M9,15C11.67,15 17,16.34 17,19V21H1V19C1,16.34 6.33,15 9,15M16.76,5.36C18.78,7.56 18.78,10.61 16.76,12.63L15.08,10.94C15.92,9.76 15.92,8.23 15.08,7.05L16.76,5.36M20.07,2C24,6.05 23.97,12.11 20.07,16L18.44,14.37C21.21,11.19 21.21,6.65 18.44,3.63L20.07,2Z","mdi:bell-ring-outline":"M10,21H14A2,2 0 0,1 12,23A2,2 0 0,1 10,21M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M17,11A5,5 0 0,0 12,6A5,5 0 0,0 7,11V18H17V11M19.75,3.19L18.33,4.61C20.04,6.3 21,8.6 21,11H23C23,8.07 21.84,5.25 19.75,3.19M1,11H3C3,8.6 3.96,6.3 5.67,4.61L4.25,3.19C2.16,5.25 1,8.07 1,11Z","mdi:home-assistant":"M21.8,13H20V21H13V17.67L15.79,14.88L16.5,15C17.66,15 18.6,14.06 18.6,12.9C18.6,11.74 17.66,10.8 16.5,10.8A2.1,2.1 0 0,0 14.4,12.9L14.5,13.61L13,15.13V9.65C13.66,9.29 14.1,8.6 14.1,7.8A2.1,2.1 0 0,0 12,5.7A2.1,2.1 0 0,0 9.9,7.8C9.9,8.6 10.34,9.29 11,9.65V15.13L9.5,13.61L9.6,12.9A2.1,2.1 0 0,0 7.5,10.8A2.1,2.1 0 0,0 5.4,12.9A2.1,2.1 0 0,0 7.5,15L8.21,14.88L11,17.67V21H4V13H2.25C1.83,13 1.42,13 1.42,12.79C1.43,12.57 1.85,12.15 2.28,11.72L11,3C11.33,2.67 11.67,2.33 12,2.33C12.33,2.33 12.67,2.67 13,3L17,7V6H19V9L21.78,11.78C22.18,12.18 22.59,12.59 22.6,12.8C22.6,13 22.2,13 21.8,13M7.5,12A0.9,0.9 0 0,1 8.4,12.9A0.9,0.9 0 0,1 7.5,13.8A0.9,0.9 0 0,1 6.6,12.9A0.9,0.9 0 0,1 7.5,12M16.5,12C17,12 17.4,12.4 17.4,12.9C17.4,13.4 17,13.8 16.5,13.8A0.9,0.9 0 0,1 15.6,12.9A0.9,0.9 0 0,1 16.5,12M12,6.9C12.5,6.9 12.9,7.3 12.9,7.8C12.9,8.3 12.5,8.7 12,8.7C11.5,8.7 11.1,8.3 11.1,7.8C11.1,7.3 11.5,6.9 12,6.9Z","mdi:application-outline":"M21 2H3C1.9 2 1 2.9 1 4V20C1 21.1 1.9 22 3 22H21C22.1 22 23 21.1 23 20V4C23 2.9 22.1 2 21 2M21 20H3V6H21V20Z","mdi:close":"M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"};
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function read() {
+    try { var j = JSON.parse(W.localStorage.getItem(KEY)); return j && j.v === 1 && Array.isArray(j.apps) ? j : null; } catch (e) { return null; }
+  }
+  function topWin() { try { if (W.top && W.top.document) return W.top; } catch (e) {} return W; }
+  /* In an ingress frame the parent is same-origin, so HA's live hass is one
+     property away: the hints stay live there too. */
+  function liveHass(h) {
+    if (h && h.states) return h;
+    try { var ha = topWin().document.querySelector("home-assistant"); return ha && ha.hass && ha.hass.states ? ha.hass : null; } catch (e) { return null; }
+  }
+  /* Skylight's _skAppHint, restated: a thermostat's goal, a positive count
+     with its unit, an attribute, else the state. A missing reading is "". */
+  function hint(a, H) {
+    if (!a.hint || !H) return null;
+    var st = [].concat(a.hint).map(function (id) { return H.states[id]; }).filter(function (s) { return s && !/^(unknown|unavailable)$/.test(s.state); });
+    if (!st.length) return "";
+    if (a.hint_attr) { var v = st[0].attributes ? st[0].attributes[a.hint_attr] : null; return v === null || v === undefined ? "" : String(v).trim(); }
+    var cl = st.filter(function (s) { return s.entity_id.indexOf("climate.") === 0; })[0];
+    if (cl) { var t = Number(cl.attributes.temperature); return isFinite(t) && cl.attributes.temperature !== null ? Math.round(t) + "°" + (a.hint_unit || "") : ""; }
+    var nums = st.map(function (s) { return Number(s.state); });
+    if (nums.every(function (x) { return isFinite(x); })) { var sum = nums.reduce(function (p, x) { return p + x; }, 0); return sum > 0 ? Math.round(sum) + (a.hint_unit || "") : ""; }
+    var s = String(st[0].state).trim();
+    return /^(none|nothing\b.*|)$/i.test(s) ? "" : s;
+  }
+  function clock() {
+    var d = new Date();
+    try { return d.toLocaleDateString([], { weekday: "short" }) + " · " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); } catch (e) { return ""; }
+  }
+  function icon(name, color) {
+    var p = ICONS[name];
+    if (p) return '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="' + esc(color) + '" d="' + p + '"></path></svg>';
+    if (W.customElements && W.customElements.get("ha-icon")) return '<ha-icon icon="' + esc(name) + '" style="color:' + esc(color) + '"></ha-icon>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="' + esc(color) + '"></circle></svg>';
+  }
+  /* Panels move HA's router; an ingress frame moves its parent's. */
+  function go(path) {
+    var T = topWin();
+    try {
+      T.history.pushState(null, "", path);
+      var ev = new T.Event("location-changed", { bubbles: true, composed: true });
+      ev.detail = { replace: false };
+      T.dispatchEvent(ev);
+    } catch (e) { try { T.location.href = path; } catch (e2) { W.location.href = path; } }
+  }
+  var CSS = ":host{all:initial;position:fixed;inset:0;z-index:2147483000;font-family:Inter,-apple-system,'SF Pro Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased}"
+    + ".scrim{position:absolute;inset:0;background:rgba(20,26,36,.38);opacity:0;transition:opacity .18s}"
+    + "nav:focus{outline:none}nav{position:absolute;top:12px;left:12px;bottom:12px;width:236px;box-sizing:border-box;padding:16px 10px;background:var(--bg);color:var(--ink);border-radius:26px;box-shadow:0 24px 60px rgba(20,26,36,.28);display:flex;flex-direction:column;gap:2px;overflow:auto;transform:translateX(-24px);opacity:0;transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .18s}"
+    + ":host(.in) .scrim{opacity:1}:host(.in) nav{transform:none;opacity:1}"
+    + "@media (prefers-reduced-motion:reduce){nav,.scrim{transition:none}}"
+    + ".hd{display:flex;align-items:center;gap:12px;padding:4px 8px 14px}"
+    + ".orb{width:42px;height:42px;border-radius:14px;background:linear-gradient(160deg,#9cc8f2,#dfeefc);display:flex;align-items:center;justify-content:center;flex:none}.orb i{width:13px;height:13px;border-radius:50%;background:#f5a524}"
+    + ".hd b{display:block;font-size:15px}.hd small{display:block;font-size:12px;font-weight:600;color:var(--dim)}"
+    + ".x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:0;background:var(--fill);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.x svg{width:18px;height:18px}"
+    + "a,button.r{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;min-height:46px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}"
+    + "a:hover,button.r:hover{background:var(--fill)}a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}"
+    + "a[aria-current]{background:var(--cur);color:var(--acc)}"
+    + "a svg,button.r svg,a ha-icon,button.r ha-icon{width:20px;height:20px;flex:none;--mdc-icon-size:20px}"
+    + "a span,button.r span{flex:1;min-width:0}a em{font-style:normal;font-size:12px;font-weight:500;color:var(--dim);text-align:right;max-width:96px;line-height:1.2}"
+    + ".lbl{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--dim);padding:6px 14px 2px}"
+    + ".hr{height:1px;background:var(--line);margin:8px 14px;flex:none}.sp{flex:1}";
+  var host = null, prevFocus = null;
+  function close() {
+    if (!host) return;
+    var h = host; host = null;
+    W.removeEventListener("keydown", onKey, true);
+    h.classList.remove("in");
+    setTimeout(function () { if (h.parentNode) h.parentNode.removeChild(h); }, 200);
+    try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
+  }
+  function onKey(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } }
+  function open(o) {
+    o = o || {};
+    var nav = read();
+    if (!nav) return false;
+    if (host) { close(); return true; }
+    var H = liveHass(o.hass);
+    var dark = o.dark != null ? !!o.dark : !!(H && H.themes && H.themes.darkMode);
+    var fresh = Date.now() - (Number(nav.at) || 0) < FRESH_MS;
+    var here = "";
+    try { here = topWin().location.pathname; } catch (e) { here = W.location.pathname; }
+    var row = function (href, name, ic, color, v, cur, attr) {
+      return '<a href="' + esc(href) + '"' + (cur ? ' aria-current="page"' : "") + (attr || "") + ">" + icon(ic, cur ? "var(--acc)" : color) + "<span>" + esc(name) + "</span>" + (v ? "<em>" + esc(v) + "</em>" : "") + "</a>";
+    };
+    var home = String(nav.home || "/");
+    var html = '<div class="scrim"></div><nav aria-label="House"><div class="hd"><span class="orb"><i></i></span><span><b>' + esc(nav.title || "Home") + "</b>" + "<small>" + esc(nav.sub || clock()) + "</small>" + '</span><button class="x" type="button" aria-label="Close">' + icon("mdi:close", "var(--dim)") + "</button></div>";
+    (nav.tabs || []).forEach(function (t) {
+      html += row(home + (t.key === "home" ? "" : "#" + t.key), t.name, t.icon, "var(--dim)", fresh ? t.hint : "", false);
+    });
+    html += '<div class="hr"></div><div class="lbl">APPS</div>';
+    nav.apps.forEach(function (a) {
+      var cur = here === a.path || here.indexOf(a.path + "/") === 0;
+      var live = hint(a, H);
+      html += row(a.path, a.name, a.icon || "mdi:application-outline", a.color || "var(--dim)", live !== null ? live : fresh ? a.cached : "", cur);
+    });
+    html += '<div class="sp"></div><div class="hr"></div><button class="r" type="button" data-ha>' + icon("mdi:home-assistant", "#41BDF5") + "<span>Home Assistant</span></button></nav>";
+    host = W.document.createElement("purdy-house-drawer");
+    var root = host.attachShadow({ mode: "open" });
+    var pal = dark
+      ? "--bg:#1c212b;--ink:#e8ecf2;--dim:#9aa5b4;--fill:rgba(255,255,255,.06);--line:rgba(255,255,255,.08);--cur:rgba(150,130,255,.18);--acc:#b3a4ff"
+      : "--bg:#fff;--ink:#1d2430;--dim:#5f6b7a;--fill:#f1f3f7;--line:#e3e7ee;--cur:#ece8fd;--acc:#6b4fe0";
+    root.innerHTML = "<style>" + CSS + ":host{" + pal + "}</style>" + html;
+    root.querySelector(".scrim").addEventListener("click", close);
+    root.querySelector(".x").addEventListener("click", close);
+    root.querySelector("[data-ha]").addEventListener("click", function () { close(); if (o.onHA) o.onHA(); });
+    Array.prototype.forEach.call(root.querySelectorAll("a"), function (el) {
+      el.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+        e.preventDefault();
+        var p = el.getAttribute("href");
+        close();
+        if (!el.hasAttribute("aria-current")) go(p);
+      });
+    });
+    prevFocus = W.document.activeElement;
+    W.document.body.appendChild(host);
+    W.addEventListener("keydown", onKey, true);
+    host.getBoundingClientRect();
+    host.classList.add("in");
+    /* Focus goes to the drawer, not a row: Tab reaches the rows, Esc closes,
+       and nothing wears a focus ring the mouse did not ask for. */
+    var nv = root.querySelector("nav");
+    nv.setAttribute("tabindex", "-1");
+    nv.focus({ preventScroll: true });
+    return true;
+  }
+  W.PurdyHouseDrawer = { v: 1, open: open, close: close, available: function () { return !!read(); } };
+})();
+/* house-drawer v1 END */
+</script>
+
+</body>
+</html>
