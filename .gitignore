@@ -16,3 +16,7 @@ shots/
 roms.json
 rom-overrides.json
 rom-folders.json
+backs.json
+backs/
+.backs-cache.json
+.backs-work/
