@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- Inside the cases: moulded walls give an open case depth, the disc sits on the case's spindle with a clear rim and a rainbow data ring whose light turns as you rotate it, a paper insert is tucked behind the manual, the system name is moulded into the tray, and DS and Switch cards carry their ridges.
+
 ## 0.3.0
 - Cases look like the real thing: real back covers under the sleeve (from TheGamesDB, `tools/fetch-backs.py` writes `backs.json`), printed spines per system, a manual in the lid, discs with a clear hub ring, game cards with labels, cardboard cartons with printed tops.
 - A back with no scan is laid out like a real one, with screenshots where libretro has them.

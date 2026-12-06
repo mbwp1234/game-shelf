@@ -70,6 +70,9 @@ check("page: backs read relatively", PAGE.includes('fetch("backs.json"'));
 check("page: a missing back is made, not left blank", PAGE.includes("else madeBack(bb,s,g,m,"));
 check("page: every system with a case has a printed spine", ["GC","Wii","WiiU","NSW","DS","3DS","PS2","X360","N64","GBA","GB","GBC"].every(k => new RegExp("\\b" + k + ':\\{bg:"').test(PAGE) || PAGE.includes('"' + k + '":{bg:"')));
 check("page: the floor shadow does not tilt with the case", /floor: `[^`]*translateY\(\$\{drop\}px\) rotateX\(90deg\)/.test(PAGE));
+check("page: an open case has walls inside", (PAGE.match(/kind: 'wall'/g) || []).length === 4 && PAGE.includes("lidF.push(...walls("));
+check("page: the disc sits on a spindle", PAGE.includes("e.appendChild(box(m.spindle))"));
+check("page: the disc sheen is turned by paint", PAGE.includes('sheen:obj.querySelector(".dsheen")') && PAGE.includes("parts.sheen.style.transform"));
 check("page: a cancelled drag restores the pose", /pointercancel"&&drag\.live\)\{pose\.rx=drag\.rx/.test(PAGE));
 
 /* ---- ROM index matcher (invented names) ---- */
