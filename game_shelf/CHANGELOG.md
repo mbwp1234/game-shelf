@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- Bigger boxes on a phone, about three across.
+- The case turns freely on both axes, all the way round, with a mouse or a finger. On a phone the stage takes the drag; scroll from the panel below it.
+
 ## 0.2.0
 - New look: a quiet header (title, search with a / shortcut, hunt list, play something) over a row that jumps to each system.
 - Boxes stand on shelves at their real sizes, one scrolling plank per system.

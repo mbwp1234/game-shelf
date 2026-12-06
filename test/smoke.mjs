@@ -64,6 +64,8 @@ check("page: dump index read relatively", PAGE.includes('fetch("roms.json"'));
 check("page: no index is not the same as no dump", PAGE.includes("ROMS?(ROMS.games[") && PAGE.includes("No NAS index yet"));
 check("page: header A, search with / shortcut", PAGE.includes('id="q"') && PAGE.includes('e.key==="/"'));
 check("page: drag release bound to the window", PAGE.includes('window.addEventListener("pointerup",endDrag)'));
+check("page: the case turns on both axes with no clamp", PAGE.includes("pose.rx=drag.rx-dy*.45") && !/pose\.rx=Math\.max\(-70/.test(PAGE));
+check("page: the stage owns the gesture", PAGE.includes("cursor:grab;touch-action:none;"));
 check("page: a cancelled drag restores the pose", /pointercancel"&&drag\.live\)\{pose\.rx=drag\.rx/.test(PAGE));
 
 /* ---- ROM index matcher (invented names) ---- */
