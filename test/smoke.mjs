@@ -60,6 +60,29 @@ for (const m of PAGE.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g))
   catch (e) { check("page: inline script parses: " + e.message, false); }
 }
 
+check("page: dump index read relatively", PAGE.includes('fetch("roms.json"'));
+check("page: no index is not the same as no dump", PAGE.includes("ROMS?(ROMS.games[") && PAGE.includes("No NAS index yet"));
+check("page: header A, search with / shortcut", PAGE.includes('id="q"') && PAGE.includes('e.key==="/"'));
+check("page: drag release bound to the window", PAGE.includes('window.addEventListener("pointerup",endDrag)'));
+check("page: a cancelled drag restores the pose", /pointercancel"&&drag\.live\)\{pose\.rx=drag\.rx/.test(PAGE));
+
+/* ---- ROM index matcher (invented names) ---- */
+const { match, words } = await import(path.join(ROOT, "tools", "index-roms.mjs"));
+const F = n => ({ path: "X/" + n, size: 1 });
+const files = [F("Moss Kingdom (USA).zip"), F("Moss Kingdom 2 (USA).zip"), F("Lantern Quest (World) (Disc 1).zip"), F("Lantern Quest (World) (Disc 2).zip"),
+  F("Lantern Quest - Night Edition (USA).zip"), F("Starfall Courier [0100ABC][v0][BASE].nsp"), F("Starfall Courier 1.2.0 [0100ABD][v65536][UPD].nsp"),
+  F("Five-0 Runner (USA).zip"), F("Grand Theft Pony (USA).zip"), F("Pocket Ranch (USA).wua"), F("Legend of Zelda, The - Moss Tower (USA).zip")];
+const names = r => r.map(f => f.path.slice(2));
+check("index: a number in the file but not the title loses", names(match("Moss Kingdom", files)).join() === "Moss Kingdom (USA).zip");
+check("index: the numbered one still matches its own title", names(match("Moss Kingdom 2", files)).join() === "Moss Kingdom 2 (USA).zip");
+check("index: discs stay together", match("Lantern Quest", files).length === 2);
+check("index: a base game and its update stay together", match("Starfall Courier", files).length === 2);
+check("index: a lone 0 reads as O", names(match("Five-O Runner", files)).join() === "Five-0 Runner (USA).zip");
+check("index: a file named with fewer words still matches", names(match("Pocket Ranch: Deluxe Barn", files)).join() === "Pocket Ranch (USA).wua");
+check("index: one shared word is not a match", match("Pocket Pony", files).length === 0);
+check("index: titles without the series prefix match", names(match("Moss Tower", files)).join() === "Legend of Zelda, The - Moss Tower (USA).zip");
+check("index: accents fold", words("Pokémon").join() === "pokemon");
+
 /* ---- server, data mounted ---- */
 const dir = folder(true);
 const A = await boot(dir);
