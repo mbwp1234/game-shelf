@@ -13,3 +13,6 @@ settings.json
 *.local.*
 shots/
 .DS_Store
+roms.json
+rom-overrides.json
+rom-folders.json
