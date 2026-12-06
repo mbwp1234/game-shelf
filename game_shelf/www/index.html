@@ -97,7 +97,7 @@ main{padding-top:26px;padding-bottom:60px;display:flex;flex-direction:column;gap
 .sbar b{font:800 13px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.08em;white-space:nowrap}
 .sbar small{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sbar .ib{width:44px;height:44px}
-.scene{flex:1;position:relative;perspective:1500px;perspective-origin:50% 38%;cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none;min-height:0}
+.scene{flex:1;position:relative;perspective:1500px;perspective-origin:50% 38%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-height:0}
 .scene.drag{cursor:grabbing}
 .scene img{-webkit-user-drag:none}
 .nb{position:absolute;left:50%;top:50%;padding:0;border:0;background:none;cursor:pointer;opacity:.42;transition:opacity .3s;box-shadow:0 20px 40px rgba(0,0,0,.6)}
@@ -270,7 +270,7 @@ const savePref=()=>{try{localStorage.setItem("gs-pref",JSON.stringify(pref))}cat
 const norm=s=>String(s).normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase();
 const sortKey=t=>norm(t).replace(/^(the|a) /,"");
 const phone=()=>window.innerWidth<=700;
-const MM=()=>phone()?0.6:0.8;   // pixels per millimetre on the wall
+const MM=()=>phone()?0.9:0.8;   // pixels per millimetre on the wall: a phone gets bigger boxes, about three across
 
 function owned(){
   const g=[];
@@ -572,17 +572,20 @@ function openDetail(sys,i){
   // turns the case, and a cancel (the browser taking a scroll) turns nothing.
   scene.addEventListener("pointerdown",e=>{if(e.target.closest(".nb,.dock"))return;drag={x:e.clientX,y:e.clientY,rx:pose.rx,ry:pose.ry,live:e.pointerType==="mouse",id:e.pointerId};tgt=null});
   scene.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
-    if(!drag.live){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){drag=null;return}if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2){drag.live=true;try{scene.setPointerCapture(e.pointerId)}catch(_){}}else return}
-    scene.classList.add("drag");spin=false;syncDock();pose.ry=drag.ry+dx*.5;if(e.pointerType==="mouse")pose.rx=Math.max(-70,Math.min(50,drag.rx-dy*.4));kick()});
+    if(!drag.live){if(Math.hypot(dx,dy)<6)return;drag.live=true;try{scene.setPointerCapture(e.pointerId)}catch(_){}}
+    // Both axes, all the way round. Upside down, a sideways drag would turn the case the
+    // wrong way, so it flips with the tilt.
+    scene.classList.add("drag");spin=false;syncDock();
+    pose.rx=drag.rx-dy*.45;pose.ry=drag.ry+dx*.5*(Math.cos(drag.rx*Math.PI/180)<0?-1:1);kick()});
   scene.addEventListener("pointerup",endDrag);scene.addEventListener("pointercancel",endDrag);sceneEl=scene;
   const dock=el("div","dock");
   const dk=(label,path,fn)=>{const b=el("button","dk");b.type="button";b.appendChild(svg(18,18,"0 0 24 24",path));b.append(label);b.onclick=fn;dock.appendChild(b);return b};
-  const base=()=>Math.round(pose.ry/360)*360;
+  const base=()=>Math.round(pose.ry/360)*360,tilt=a=>Math.round(pose.rx/360)*360+a;
   const bSpin=dk("Spin",'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v5h-5"/>',()=>{tgt=null;spin=!spin;syncDock();kick()});
-  const bFlip=dk("Flip",'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',()=>{flipped=!flipped;isOpen=false;spin=false;tgt={rx:-8,ry:base()+(flipped?180:0)-20,lid:0};syncDock();kick()});
+  const bFlip=dk("Flip",'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',()=>{flipped=!flipped;isOpen=false;spin=false;tgt={rx:tilt(-8),ry:base()+(flipped?180:0)-20,lid:0};syncDock();kick()});
   const isCase=s.geo.type==="case";
-  const bOpen=isCase?dk("Open",'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',()=>{isOpen=!isOpen;spin=false;flipped=false;tgt=isOpen?{rx:-20,ry:base()-4,lid:165}:{rx:-8,ry:base()-24,lid:0};syncDock();kick()}):null;
-  dk("Front",'<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',()=>{isOpen=false;flipped=false;spin=false;tgt={rx:-8,ry:base()-24,lid:0};syncDock();kick()});
+  const bOpen=isCase?dk("Open",'<path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3zM21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z"/>',()=>{isOpen=!isOpen;spin=false;flipped=false;tgt=isOpen?{rx:tilt(-20),ry:base()-4,lid:165}:{rx:tilt(-8),ry:base()-24,lid:0};syncDock();kick()}):null;
+  dk("Front",'<circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',()=>{isOpen=false;flipped=false;spin=false;tgt={rx:tilt(-8),ry:base()-24,lid:0};syncDock();kick()});
   syncDock=()=>{bSpin.setAttribute("aria-pressed",spin);bFlip.setAttribute("aria-pressed",flipped);if(bOpen){bOpen.setAttribute("aria-pressed",isOpen);bOpen.lastChild.textContent=isOpen?"Close":"Open"}};
   syncDock();
   scene.appendChild(dock);
