@@ -413,7 +413,16 @@ function caseModel(g, o) {
     body.push(F(half, H, `translateZ(${wz}px) rotateY(90deg) translateZ(${W / 2}px)`, `linear-gradient(90deg,rgba(0,0,0,.25),rgba(255,255,255,.06) 40%,rgba(0,0,0,.1)),${pl}`, [1, 0, 0], { kind: 'edge' }));
     body.push(F(D, H, `rotateY(-90deg) translateZ(${W / 2}px)`, pl, [-1, 0, 0], { kind: 'spine', spec: .8, r: `${D * .22}px` }));
     body.push(F(W - 2 * T, H - 2 * T, `translateZ(${-half + T}px)`, `radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.06),rgba(0,0,0,.22)),${pl}`, [0, 0, 1], { r: `${R * .8}px`, kind: 'tray', css: 'box-shadow:inset 0 0 0 5px rgba(255,255,255,.05),inset 0 0 0 6px rgba(0,0,0,.25),inset 0 6px 14px rgba(0,0,0,.35)' }));
+    // The inside of the tray and of the lid has walls, so an open case has depth.
+    const dep = half - T, wall = `linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 70%,rgba(255,255,255,.05)),${pl}`;
+    const walls = (zc, ly) => [
+      F(W - 2 * T, dep, `translateZ(${zc}px) rotateX(-90deg) translateZ(${-(H / 2 - T)}px)`, wall, [0, 1, 0], { ly, kind: 'wall' }),
+      F(W - 2 * T, dep, `translateZ(${zc}px) rotateX(90deg) translateZ(${-(H / 2 - T)}px)`, wall, [0, -1, 0], { ly, kind: 'wall' }),
+      F(dep, H - 2 * T, `translateZ(${zc}px) rotateY(-90deg) translateZ(${-(W / 2 - T)}px)`, wall, [-1, 0, 0], { ly, kind: 'wall' }),
+      F(dep, H - 2 * T, `translateZ(${zc}px) rotateY(90deg) translateZ(${-(W / 2 - T)}px)`, wall, [1, 0, 0], { ly, kind: 'wall' })];
+    body.push(...walls((-half + T) / 2, 0));
     const ang = -lid;
+    lidF.push(...walls((half - T) / 2, ang));
     lidF.push(F(W, H, `translateZ(${half}px)`, shell(pl), [0, 0, 1], { r: rL, spec: 1, ly: ang, kind: 'art', css: ao }));
     lidF.push(F(W - 2 * T, H - 2 * T, `rotateY(180deg) translateZ(${half - T}px)`, `linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 22%),${pl}`, [0, 0, -1], { r: `${R * .8}px`, ly: ang, kind: 'lidin', css: 'box-shadow:inset 0 0 0 5px rgba(255,255,255,.05)' }));
     const wz2 = half / 2;
@@ -447,13 +456,16 @@ function caseModel(g, o) {
     backArt: `position:absolute;left:${1.2 * S}px;right:${2.6 * S}px;top:${1.2 * S}px;bottom:${1.2 * S}px;border-radius:${S * .6}px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)`,
     hinge: `position:absolute;left:${1.9 * S}px;top:0;bottom:0;width:${Math.max(1, S * .35)}px;background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(255,255,255,0))`,
     sleeveLip: `position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 ${Math.max(1, S * .5)}px rgba(255,255,255,.05),inset 0 1px 0 rgba(255,255,255,.18)`,
-    discBox: `position:absolute;left:50%;top:50%;width:${disc}px;height:${disc}px;margin:${-disc / 2}px;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#e9ebee 0 46%,#b9bdc4 49.5%,#dfe2e6 50%);box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.25)`,
+    discBox: `position:absolute;left:50%;top:50%;width:${disc}px;height:${disc}px;margin:${-disc / 2}px;border-radius:50%;overflow:hidden;-webkit-mask:radial-gradient(circle,transparent 0 7.4%,#000 7.6%);mask:radial-gradient(circle,transparent 0 7.4%,#000 7.6%);background:conic-gradient(from 30deg,rgba(255,120,160,.35),rgba(255,230,120,.35),rgba(120,255,190,.35),rgba(120,180,255,.4),rgba(220,130,255,.35),rgba(255,120,160,.35)),radial-gradient(circle,#f2f4f6 0 46%,#aeb3ba 49.3%,#e4e7ea 50%);box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.25)`,
     discLabel: `position:absolute;inset:1.6%;border-radius:50%;overflow:hidden;-webkit-mask:radial-gradient(circle,transparent 0 22.5%,#000 23%);mask:radial-gradient(circle,transparent 0 22.5%,#000 23%)`,
-    discHub: `position:absolute;left:50%;top:50%;width:${disc * .46}px;height:${disc * .46}px;margin:${-disc * .23}px;border-radius:50%;background:radial-gradient(circle,#0d0e10 0 ${disc * .075}px,rgba(255,255,255,.55) ${disc * .075}px ${disc * .085}px,rgba(225,230,236,.35) ${disc * .09}px ${disc * .17}px,rgba(255,255,255,.18) ${disc * .17}px ${disc * .225}px,rgba(0,0,0,.2) ${disc * .225}px)`,
+    discHub: `position:absolute;left:50%;top:50%;width:${disc * .46}px;height:${disc * .46}px;margin:${-disc * .23}px;border-radius:50%;background:radial-gradient(circle,transparent 0 ${disc * .075}px,rgba(255,255,255,.55) ${disc * .075}px ${disc * .085}px,rgba(225,230,236,.35) ${disc * .09}px ${disc * .17}px,rgba(255,255,255,.18) ${disc * .17}px ${disc * .225}px,rgba(0,0,0,.2) ${disc * .225}px)`,
+    spindle: `position:absolute;left:50%;top:50%;width:${disc * .15}px;height:${disc * .15}px;margin:${-disc * .075}px;border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.55) 0 18%,rgba(255,255,255,.1) 20% 24%,transparent 26%),repeating-conic-gradient(from 6deg,rgba(255,255,255,.22) 0 14deg,rgba(0,0,0,.35) 14deg 18deg,rgba(255,255,255,.08) 18deg 30deg),${pl};box-shadow:0 0 0 1px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.6);z-index:3`,
     hubRing: `position:absolute;left:50%;top:50%;width:${disc * .5}px;height:${disc * .5}px;margin:${-disc * .25}px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.08) 0 8deg,rgba(0,0,0,.2) 8deg 16deg)`,
     cardWell: `position:absolute;right:${W * .14}px;top:${g.cart === 'switch' ? H * .12 : (H - ch - 14) / 2}px;width:${cw + 12}px;height:${ch + 12}px;border-radius:${S}px;background:rgba(0,0,0,.2);box-shadow:inset 0 2px 6px rgba(0,0,0,.4)`,
     card: `position:absolute;right:${W * .14 + 6}px;top:${(g.cart === 'switch' ? H * .12 : (H - ch - 14) / 2) + 6}px;width:${cw}px;height:${ch}px;border-radius:${S * .8}px ${S * (g.cart === 'switch' ? .8 : 2.6)}px ${S * .8}px ${S * .8}px;background:${g.cart === 'switch' ? 'linear-gradient(180deg,#f4f5f6,#d9dbde)' : 'linear-gradient(180deg,#4a4d55,#33363c)'};box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25)`,
     cardLabel: g.cart === 'switch' ? `position:absolute;left:${S}px;right:${S}px;top:${S}px;height:${ch * .62}px;border-radius:${S * .5}px;overflow:hidden` : `position:absolute;left:${S * 1.4}px;right:${S * 1.4}px;top:${S * 1.6}px;bottom:${S * 5}px;border-radius:${S * .4}px;overflow:hidden`,
+    emboss: `position:absolute;left:0;right:0;bottom:${7 * S}px;text-align:center;font:800 ${(3.4 * S).toFixed(1)}px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.18em;color:rgba(0,0,0,.2);text-shadow:0 1px 0 rgba(255,255,255,.1),0 -1px 0 rgba(0,0,0,.25);white-space:nowrap;pointer-events:none`,
+    insert: `position:absolute;left:${(W - 2 * T - bw) / 2 + 3 * S}px;top:${(H - 2 * T - bh) / 2 - 2 * S}px;width:${bw * .92}px;height:${bh * .5}px;transform:rotate(2.2deg);border-radius:${S * .3}px;background:#f4f3ee;box-shadow:0 2px 6px rgba(0,0,0,.4);overflow:hidden`,
     clipA: `position:absolute;right:${10 * S}px;top:${12 * S}px;width:${10 * S}px;height:${4 * S}px;border-radius:2px;background:rgba(255,255,255,.12);box-shadow:0 1px 0 rgba(0,0,0,.3);z-index:2`,
     clipB: `position:absolute;right:${10 * S}px;bottom:${12 * S}px;width:${10 * S}px;height:${4 * S}px;border-radius:2px;background:rgba(255,255,255,.12);box-shadow:0 1px 0 rgba(0,0,0,.3);z-index:2`,
     booklet: `position:absolute;left:${(W - 2 * T - bw) / 2 - S}px;top:${(H - 2 * T - bh) / 2}px;width:${bw}px;height:${bh}px;transform:rotate(-.8deg);border-radius:${S * .4}px;overflow:hidden;background:#ddd;box-shadow:1px 1px 0 #e9e9e9,2px 2px 0 #d6d6d6,3px 3px 0 #c4c4c4,4px 4px 0 #b3b3b3,8px 10px 18px rgba(0,0,0,.55)`,
@@ -479,6 +491,8 @@ function frame(){
   if(tgt||spin||drag)raf=requestAnimationFrame(frame);
 }
 const kick=()=>{if(reduce()&&tgt&&!drag){pose={...tgt};tgt=null;paint();return}if(!raf)raf=requestAnimationFrame(frame)};
+/* Moulded into the tray of each case, where the real ones carry it. */
+const MOULD={GC:"NINTENDO GAMECUBE",Wii:"Wii",WiiU:"Wii U",NSW:"NINTENDO SWITCH",DS:"NINTENDO DS","3DS":"NINTENDO 3DS",PS2:"PlayStation 2",X360:"XBOX 360"};
 function paint(){
   if(!parts)return;
   const g=parts.geo;
@@ -486,6 +500,7 @@ function paint(){
   parts.obj.style.cssText=m.obj;parts.floor.style.cssText=m.floor;parts.lid.style.cssText=m.lid;
   m.body.forEach((f,k)=>{const p=parts.body[k];p.el.style.cssText=f.st;p.sh.style.cssText=f.sh;if(p.sp)p.sp.style.cssText=f.sp});
   m.lidF.forEach((f,k)=>{const p=parts.lidF[k];p.el.style.cssText=f.st;p.sh.style.cssText=f.sh;if(p.sp)p.sp.style.cssText=f.sp});
+  if(parts.sheen)parts.sheen.style.transform="rotate("+(pose.ry*1.4+pose.rx*.9).toFixed(1)+"deg)";
   const hide=pose.lid>4;parts.nbs.forEach(b=>{b.style.opacity=hide?"0":"";b.style.pointerEvents=hide?"none":""});
 }
 /* The printed spine of each system's case or box, the way the real ones are laid out: a
@@ -615,15 +630,29 @@ function face(f,g,m,s,d){
       const lab=box(m.discLabel);
       if(g.cover)lab.appendChild(img(g.cover.src,"width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block"));else lab.style.background="linear-gradient(135deg,#c9ccd2,#7d828c)";
       db.appendChild(lab);
-      db.appendChild(box("position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 200deg,rgba(255,255,255,0),rgba(255,255,255,.32) 40deg,rgba(255,255,255,0) 90deg,rgba(255,255,255,0) 200deg,rgba(255,255,255,.22) 240deg,rgba(255,255,255,0) 290deg)"));
-      db.appendChild(box(m.discHub));e.appendChild(db);
+      // The light on a disc runs round it as it tilts; paint() turns this sheen.
+      const shn=box("position:absolute;inset:0;border-radius:50%;mix-blend-mode:screen;background:conic-gradient(from 200deg,rgba(255,255,255,0),rgba(255,255,255,.32) 40deg,rgba(255,255,255,0) 90deg,rgba(255,255,255,0) 200deg,rgba(255,255,255,.22) 240deg,rgba(255,255,255,0) 290deg)");shn.className="dsheen";db.appendChild(shn);
+      db.appendChild(box(m.discHub));
+      // The clear rim at the edge of the disc, outside the printed label.
+      db.appendChild(box("position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 "+Math.max(1,m.disc*.012).toFixed(1)+"px rgba(255,255,255,.35),inset 0 0 0 "+Math.max(1.5,m.disc*.016).toFixed(1)+"px rgba(0,0,0,.15)"));
+      e.appendChild(db);e.appendChild(box(m.spindle));
     }else if(m.cw){
       e.appendChild(box(m.cardWell));const c=box(m.card);
       const lab=box(m.cardLabel);if(g.cover)lab.appendChild(img(g.cover.src,"width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block"));c.appendChild(lab);
+      // The ridge at the foot of a DS card carries the system name, moulded in.
+      if(g.cart!=="switch"){const rd=box("position:absolute;left:0;right:0;bottom:"+(S*1.2)+"px;height:"+(S*3)+"px;display:flex;align-items:center;justify-content:center;font:800 "+(S*1.6).toFixed(1)+"px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.14em;color:rgba(255,255,255,.28)");rd.textContent=g.sys==="3DS"?"NINTENDO 3DS":"NINTENDO DS";c.appendChild(rd)}
+      else c.appendChild(box("position:absolute;left:"+(S*1.6)+"px;right:"+(S*1.6)+"px;bottom:"+(S*2)+"px;height:"+(S*5)+"px;border-radius:"+(S*.4)+"px;background:repeating-linear-gradient(90deg,rgba(0,0,0,.12) 0 "+(S*.5)+"px,transparent "+(S*.5)+"px "+(S*1.6)+"px)"));
       e.appendChild(c);
     }
+    // The case's own name, moulded into the floor of the tray.
+    const mo=MOULD[g.sys];if(mo){const t=box(m.emboss);t.textContent=mo;e.appendChild(t)}
   }else if(k==="lidin"){
-    // The manual, held in the lid by its clips.
+    // The manual, held in the lid by its clips, and the paper insert tucked behind it.
+    const ins=box(m.insert);
+    const it=box("padding:"+(S*3)+"px "+(S*3.5)+"px;display:flex;flex-direction:column;gap:"+(S*1.3)+"px");
+    const ih=box("font:800 "+(S*2.4).toFixed(1)+"px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.1em;color:#c41e2a");ih.textContent="IMPORTANT";it.appendChild(ih);
+    [96,88,100,72,94,60].forEach(p=>it.appendChild(box("height:"+Math.max(1,S*.6)+"px;width:"+p+"%;background:#b9b8b2")));
+    ins.appendChild(it);e.appendChild(ins);
     const bk=box(m.booklet);
     if(g.cover)bk.appendChild(img(g.cover.src,"width:100%;height:100%;object-fit:fill;display:block;filter:saturate(.9) brightness(.96)"));
     const ib=box("position:absolute;left:0;right:0;bottom:0;height:"+(S*7)+"px;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font:800 "+(S*2.4)+"px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.14em;color:#1a1b1f");ib.textContent="INSTRUCTION BOOKLET";bk.appendChild(ib);
@@ -656,7 +685,7 @@ function buildScene(scene,g){
   const body=m.body.map(f=>face(f,g,m,s,d)),lidF=m.lidF.map(f=>face(f,g,m,s,d));
   body.forEach(p=>obj.appendChild(p.el));lidF.forEach(p=>lid.appendChild(p.el));obj.appendChild(lid);
   const dock=scene.querySelector(".dock");scene.insertBefore(floor,dock);scene.insertBefore(obj,dock);
-  parts={geo,obj,floor,lid,body,lidF,nbs};
+  parts={geo,obj,floor,lid,body,lidF,nbs,sheen:obj.querySelector(".dsheen")};
   paint();
 }
 // The release is bound to the window too, so a drag always ends.
