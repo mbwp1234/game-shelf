@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+- Cases look like the real thing: real back covers under the sleeve (from TheGamesDB, `tools/fetch-backs.py` writes `backs.json`), printed spines per system, a manual in the lid, discs with a clear hub ring, game cards with labels, cardboard cartons with printed tops.
+- A back with no scan is laid out like a real one, with screenshots where libretro has them.
+- The NAS path is a label stuck on the back. The floor shadow stays on the floor as the case turns.
+
 ## 0.2.1
 - Bigger boxes on a phone, about three across.
 - The case turns freely on both axes, all the way round, with a mouse or a finger. On a phone the stage takes the drag; scroll from the panel below it.

@@ -220,7 +220,7 @@ const SYS={
   "3DS":{tab:"3DS",caps:"NINTENDO 3DS",c:"#e8384f",geo:{type:"case",h:125,d:14,plastic:"#eceef1",media:"card"},sp:["#f1f2f4","#1a1b1f"],media:CARD,deck:"Azahar",dir:"n3ds",unzip:"Azahar",desk:"Azahar on either",note:"Azahar wants the decrypted .3ds or .cci that’s inside the .zip."},
   Wii:{tab:"Wii",caps:"Wii",c:"#7f9fbc",geo:{type:"case",h:191,d:14,plastic:"#eef0f2",media:"disc"},sp:["#f3f4f6","#1a1b1f"],media:DISC,deck:"Dolphin",dir:"wii",unzip:"Dolphin",desk:"Dolphin on either",note:"Once it’s unzipped, Dolphin can convert it to .rvz to win the space back."},
   WiiU:{tab:"Wii U",caps:"Wii U",c:"#1aaee0",geo:{type:"case",h:190,d:11,plastic:"#1f8fc4",media:"disc"},sp:["#1f8fc4","#ffffff"],media:"Wii U package",deck:"Cemu",dir:"wiiu",desk:"Cemu on either",note:"A .wua carries the game, its update and DLC together, and needs no keys."},
-  NSW:{tab:"Switch",caps:"NINTENDO SWITCH",c:"#ff4b3e",geo:{type:"case",h:170,d:11,plastic:"#d8262f",media:"card"},sp:["#d8262f","#ffffff"],media:"Switch dump",deck:"Ryujinx",dir:"switch",prep:"Ryujinx needs prod.keys and firmware once.",keysNear:1,desk:"Ryujinx on either",note:"",multi:"The update or DLC file sits next to the game. Add it in Ryujinx under Manage Title Updates or Manage DLC."},
+  NSW:{tab:"Switch",caps:"NINTENDO SWITCH",c:"#ff4b3e",geo:{type:"case",h:170,d:11,plastic:"#d8262f",media:"card",cart:"switch"},sp:["#d8262f","#ffffff"],media:"Switch dump",deck:"Ryujinx",dir:"switch",prep:"Ryujinx needs prod.keys and firmware once.",keysNear:1,desk:"Ryujinx on either",note:"",multi:"The update or DLC file sits next to the game. Add it in Ryujinx under Manage Title Updates or Manage DLC."},
   PS2:{tab:"PS2",caps:"PlayStation 2",c:"#3a62d0",geo:{type:"case",h:190,d:14,plastic:"#101114",media:"disc"},sp:["#101114","#f3f3f4"],media:DISC,deck:"PCSX2",dir:"ps2",unzip:"PCSX2",bios:"PCSX2 needs the BIOS once: copy the .bin in the Play Station 2 folder to Emulation/bios.",desk:"PCSX2 on either",note:"The BIOS is the .bin file in the same folder."},
   X360:{tab:"Xbox 360",caps:"XBOX 360",c:"#2e9e2e",geo:{type:"case",h:190,d:14,plastic:"#2f8f3b",media:"disc"},sp:["#f3f4f6","#1a1b1f"],media:DISC,deck:"Xenia",dir:"xbox360",unzip:"Xenia",desk:"Xenia on a PC",note:"Xenia runs through Proton on the Deck, and plenty of games are rough.",multi:"It\u2019s more than one disc. Keep the discs together in the same folder."},
   GB:{tab:"Game Boy",caps:"GAME BOY",c:"#9a9da4",geo:{type:"box",h:122,d:24},sp:["#e9e6dc","#1a1b1f"],media:CART,deck:"RetroArch",dir:"gb",phone:1,desk:"OpenEmu on the Mac, RetroArch on the PC",note:"A straight cartridge dump. Nothing to unzip, no BIOS."},
@@ -256,6 +256,10 @@ let ROMS=null;
 try{const r=await fetch("roms.json",{cache:"no-store"});if(r.ok){const j=await r.json();if(j&&j.games)ROMS=j}}catch(e){}
 const romRoot=ROMS?String(ROMS.root||"ROMS"):"";
 const server=romRoot.split("/")[0]||"the NAS";
+/* Real back covers, and screenshots for a back that has to be made, from backs.json
+   (tools/fetch-backs.py writes it). Without it every back is made from the front. */
+let BACKS={},SHOTS={};
+try{const r=await fetch("backs.json",{cache:"no-store"});if(r.ok){const j=await r.json();BACKS=j.backs||{};SHOTS=j.shots||{}}}catch(e){}
 const dumps=g=>ROMS?(ROMS.games[g.sys+"|"+g.title]||null):null;   // null: unknown; []: none
 
 const toast=(t,bad)=>{let b=$("#toast");if(!b){b=el("div","toast");b.id="toast";b.setAttribute("role","status");document.body.appendChild(b)}b.className="toast"+(bad?" bad":"");b.textContent=t;clearTimeout(b._t);b._t=setTimeout(()=>b.remove(),3200)};
@@ -374,63 +378,85 @@ new ResizeObserver(setHH).observe($(".top"));
 /* ---------- the 3D case ---------- */
 function caseModel(g, o) {
   const S = o.s || 2.1, rx = o.rx, ry = o.ry, lid = o.open || 0, tx = o.tx || 0;
-  const W = g.w * S, H = g.h * S, D = g.d * S, half = D / 2, T = 2.2;
-  const isCase = g.type === 'case', R = isCase ? 7 : 2;
+  const W = g.w * S, H = g.h * S, D = g.d * S, half = D / 2, T = Math.max(1.6, .9 * S);
+  const isCase = g.type === 'case';
+  // Corner radius in millimetres: a moulded keep case is round-cornered, a carton nearly square.
+  const R = isCase ? 3.2 * S : .7 * S;
   const rad = a => a * Math.PI / 180;
   const Lv = [-.45, -.75, .85], Lm = Math.hypot(...Lv), L = Lv.map(x => x / Lm);
   const rot = (n, ax, ay) => { let [x, y, z] = n; const cy = Math.cos(rad(ay)), sy = Math.sin(rad(ay)); [x, z] = [x * cy + z * sy, -x * sy + z * cy]; const cx = Math.cos(rad(ax)), sx = Math.sin(rad(ax)); [y, z] = [y * cx - z * sx, y * sx + z * cx]; return [x, y, z]; };
-  const lit = (n, ly = 0) => { const r = rot(rot(n, 0, ly), rx, ry); const d = r[0] * L[0] + r[1] * L[1] + r[2] * L[2]; return { a: 1 - Math.min(1, .5 + .62 * Math.max(0, d)), r }; };
+  const lit = (n, ly = 0) => { const r = rot(rot(n, 0, ly), rx, ry); const d = r[0] * L[0] + r[1] * L[1] + r[2] * L[2]; return { a: 1 - Math.min(1, .52 + .6 * Math.max(0, d)), r }; };
   const pl = g.plastic || '#222';
-  const shell = c => `linear-gradient(180deg,rgba(255,255,255,.07),rgba(0,0,0,.10)),${c}`;
+  // Moulded plastic: a faint sheen top to bottom, and the fine ribbing a case has on its edges.
+  const shell = c => `repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,0) 1px 3px),linear-gradient(180deg,rgba(255,255,255,.08),rgba(0,0,0,.12)),${c}`;
+  const card = c => `linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.08)),${c}`;
   const F = (w, h, tf, bg, n, x = {}) => {
     const l = lit(n, x.ly);
     let sp = '';
-    if (x.spec) { const k = l.r, p = 50 - k[0] * 170, s = Math.max(0, k[2]); sp = `position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,rgba(255,255,255,0) ${(p - 22).toFixed(1)}%,rgba(255,255,255,${(.18 * s).toFixed(3)}) ${(p - 4).toFixed(1)}%,rgba(255,255,255,${(.30 * s).toFixed(3)}) ${p.toFixed(1)}%,rgba(255,255,255,0) ${(p + 16).toFixed(1)}%),linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 28%)`; }
-    return { kind: x.kind || 'plain', st: `position:absolute;box-sizing:border-box;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;transform:${tf};background:${bg};border-radius:${x.r ?? 0}px;${x.css || ''}`, sh: `position:absolute;inset:0;pointer-events:none;background:rgba(0,0,0,${l.a.toFixed(3)})`, sp, w, h };
+    if (x.spec) {
+      // A glossy sleeve throws one bright band that slides as the face turns, and a broad soft
+      // sheen; a carton only the soft sheen.
+      const k = l.r, p = 50 - k[0] * 170, s = Math.max(0, k[2]) * x.spec, q = 50 + k[1] * 120;
+      sp = `position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(105deg,rgba(255,255,255,0) ${(p - 24).toFixed(1)}%,rgba(255,255,255,${(.16 * s).toFixed(3)}) ${(p - 5).toFixed(1)}%,rgba(255,255,255,${(.34 * s).toFixed(3)}) ${p.toFixed(1)}%,rgba(255,255,255,${(.05 * s).toFixed(3)}) ${(p + 4).toFixed(1)}%,rgba(255,255,255,0) ${(p + 18).toFixed(1)}%),radial-gradient(120% 80% at 30% ${q.toFixed(1)}%,rgba(255,255,255,${(.10 * s).toFixed(3)}),rgba(255,255,255,0) 60%)`;
+    }
+    return { kind: x.kind || 'plain', st: `position:absolute;box-sizing:border-box;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;width:${w}px;height:${h}px;left:${-w / 2}px;top:${-h / 2}px;transform:${tf};background:${bg};border-radius:${x.r ?? 0};${x.css || ''}`,
+      sh: `position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:rgba(0,0,0,${l.a.toFixed(3)})`, sp, w, h };
   };
   const body = [], lidF = [];
-  const band = Math.min(58, H * .16);
-  const spineFont = Math.max(9, Math.min(D * .42, 15));
+  const ao = 'box-shadow:inset 0 0 0 .5px rgba(0,0,0,.45)';
   if (isCase) {
-    body.push(F(W, H, `rotateY(180deg) translateZ(${half}px)`, shell(pl), [0, 0, -1], { r: R, kind: 'back' }));
+    const r = `${R}px`, rL = `${R * .35}px ${R}px ${R}px ${R * .35}px`, rB = `${R}px ${R * .35}px ${R * .35}px ${R}px`;
+    body.push(F(W, H, `rotateY(180deg) translateZ(${half}px)`, shell(pl), [0, 0, -1], { r: rB, spec: 1, kind: 'back', css: ao }));
     const wz = -half / 2;
-    body.push(F(W, half, `translateZ(${wz}px) rotateX(90deg) translateZ(${H / 2}px)`, shell(pl), [0, -1, 0], { css: 'box-shadow:inset 0 -1px 0 rgba(255,255,255,.12)' }));
-    body.push(F(W, half, `translateZ(${wz}px) rotateX(-90deg) translateZ(${H / 2}px)`, shell(pl), [0, 1, 0]));
-    body.push(F(half, H, `translateZ(${wz}px) rotateY(90deg) translateZ(${W / 2}px)`, `linear-gradient(90deg,rgba(0,0,0,.25),rgba(255,255,255,.06) 40%,rgba(0,0,0,.1)),${pl}`, [1, 0, 0]));
-    body.push(F(D, H, `rotateY(-90deg) translateZ(${W / 2}px)`, pl, [-1, 0, 0], { kind: 'spine' }));
-    body.push(F(W - 2 * T, H - 2 * T, `translateZ(${-half + T}px)`, `radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.06),rgba(0,0,0,.22)),${pl}`, [0, 0, 1], { r: R - 2, kind: 'tray', css: 'box-shadow:inset 0 0 0 5px rgba(255,255,255,.05),inset 0 0 0 6px rgba(0,0,0,.25),inset 0 6px 14px rgba(0,0,0,.35)' }));
+    body.push(F(W, half, `translateZ(${wz}px) rotateX(90deg) translateZ(${H / 2}px)`, shell(pl), [0, -1, 0], { kind: 'edge', css: 'box-shadow:inset 0 -1px 0 rgba(255,255,255,.12)' }));
+    body.push(F(W, half, `translateZ(${wz}px) rotateX(-90deg) translateZ(${H / 2}px)`, shell(pl), [0, 1, 0], { kind: 'edge' }));
+    body.push(F(half, H, `translateZ(${wz}px) rotateY(90deg) translateZ(${W / 2}px)`, `linear-gradient(90deg,rgba(0,0,0,.25),rgba(255,255,255,.06) 40%,rgba(0,0,0,.1)),${pl}`, [1, 0, 0], { kind: 'edge' }));
+    body.push(F(D, H, `rotateY(-90deg) translateZ(${W / 2}px)`, pl, [-1, 0, 0], { kind: 'spine', spec: .8, r: `${D * .22}px` }));
+    body.push(F(W - 2 * T, H - 2 * T, `translateZ(${-half + T}px)`, `radial-gradient(ellipse at 50% 40%,rgba(255,255,255,.06),rgba(0,0,0,.22)),${pl}`, [0, 0, 1], { r: `${R * .8}px`, kind: 'tray', css: 'box-shadow:inset 0 0 0 5px rgba(255,255,255,.05),inset 0 0 0 6px rgba(0,0,0,.25),inset 0 6px 14px rgba(0,0,0,.35)' }));
     const ang = -lid;
-    lidF.push(F(W, H, `translateZ(${half}px)`, shell(pl), [0, 0, 1], { r: R, spec: true, ly: ang, kind: 'art' }));
-    lidF.push(F(W - 2 * T, H - 2 * T, `rotateY(180deg) translateZ(${half - T}px)`, `linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 22%),${pl}`, [0, 0, -1], { r: R - 2, ly: ang, kind: 'lidin', css: 'box-shadow:inset 0 0 0 5px rgba(255,255,255,.05)' }));
+    lidF.push(F(W, H, `translateZ(${half}px)`, shell(pl), [0, 0, 1], { r: rL, spec: 1, ly: ang, kind: 'art', css: ao }));
+    lidF.push(F(W - 2 * T, H - 2 * T, `rotateY(180deg) translateZ(${half - T}px)`, `linear-gradient(90deg,rgba(0,0,0,.22),rgba(0,0,0,0) 22%),${pl}`, [0, 0, -1], { r: `${R * .8}px`, ly: ang, kind: 'lidin', css: 'box-shadow:inset 0 0 0 5px rgba(255,255,255,.05)' }));
     const wz2 = half / 2;
-    lidF.push(F(W, half, `translateZ(${wz2}px) rotateX(90deg) translateZ(${H / 2}px)`, shell(pl), [0, -1, 0], { ly: ang, css: 'box-shadow:inset 0 1px 0 rgba(0,0,0,.35)' }));
-    lidF.push(F(W, half, `translateZ(${wz2}px) rotateX(-90deg) translateZ(${H / 2}px)`, shell(pl), [0, 1, 0], { ly: ang }));
-    lidF.push(F(half, H, `translateZ(${wz2}px) rotateY(90deg) translateZ(${W / 2}px)`, `linear-gradient(90deg,rgba(0,0,0,.1),rgba(255,255,255,.08) 60%,rgba(0,0,0,.35)),${pl}`, [1, 0, 0], { ly: ang }));
+    lidF.push(F(W, half, `translateZ(${wz2}px) rotateX(90deg) translateZ(${H / 2}px)`, shell(pl), [0, -1, 0], { ly: ang, kind: 'edge', css: 'box-shadow:inset 0 1px 0 rgba(0,0,0,.35)' }));
+    lidF.push(F(W, half, `translateZ(${wz2}px) rotateX(-90deg) translateZ(${H / 2}px)`, shell(pl), [0, 1, 0], { ly: ang, kind: 'edge' }));
+    lidF.push(F(half, H, `translateZ(${wz2}px) rotateY(90deg) translateZ(${W / 2}px)`, `linear-gradient(90deg,rgba(0,0,0,.1),rgba(255,255,255,.08) 60%,rgba(0,0,0,.35)),${pl}`, [1, 0, 0], { ly: ang, kind: 'edge' }));
   } else {
-    body.push(F(W, H, `translateZ(${half}px)`, '#222', [0, 0, 1], { r: R, spec: true, kind: 'boxart', css: 'box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)' }));
-    body.push(F(W, H, `rotateY(180deg) translateZ(${half}px)`, '#ece9e0', [0, 0, -1], { r: R, kind: 'back' }));
-    body.push(F(D, H, `rotateY(-90deg) translateZ(${W / 2}px)`, '#222', [-1, 0, 0], { kind: 'spine' }));
-    body.push(F(D, H, `rotateY(90deg) translateZ(${W / 2}px)`, '#222', [1, 0, 0], { kind: 'spine' }));
-    body.push(F(W, D, `rotateX(90deg) translateZ(${H / 2}px)`, '#222', [0, -1, 0], { kind: 'boxtop' }));
-    body.push(F(W, D, `rotateX(-90deg) translateZ(${H / 2}px)`, '#1a1a1a', [0, 1, 0]));
+    const r = `${R}px`, wear = 'box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 0 0 1.5px rgba(0,0,0,.18)';
+    body.push(F(W, H, `translateZ(${half}px)`, '#222', [0, 0, 1], { r, spec: .45, kind: 'boxart', css: wear }));
+    body.push(F(W, H, `rotateY(180deg) translateZ(${half}px)`, card('#ece9e0'), [0, 0, -1], { r, spec: .45, kind: 'back', css: wear }));
+    body.push(F(D, H, `rotateY(-90deg) translateZ(${W / 2}px)`, '#222', [-1, 0, 0], { kind: 'spine', spec: .35, css: wear }));
+    body.push(F(D, H, `rotateY(90deg) translateZ(${W / 2}px)`, '#222', [1, 0, 0], { kind: 'spine2', spec: .35, css: wear }));
+    body.push(F(W, D, `rotateX(90deg) translateZ(${H / 2}px)`, '#222', [0, -1, 0], { kind: 'boxtop', spec: .35, css: wear }));
+    body.push(F(W, D, `rotateX(-90deg) translateZ(${H / 2}px)`, '#1a1a1a', [0, 1, 0], { kind: 'boxbot', css: wear }));
   }
-  const fw = W * 1.35, fh = D * 1.6 + 50;
+  // A soft shadow on the floor under the case. It lies on the ground, so it does not tilt
+  // with the case; it only widens as the case turns side-on.
+  const fw = Math.max(W, H * .7) * 1.25, fh = Math.max(D, W * .35) * 1.4 + 40;
+  const drop = Math.max(H, W) * .5 + 26;
   const disc = g.media === 'minidisc' ? 80 * S * .98 : g.media === 'disc' ? 120 * S * .98 : 0;
-  const cw = 35 * S, ch = 33 * S;
+  const [cwm, chm] = g.media === 'card' ? (g.cart === 'switch' ? [21, 31] : [35, 33]) : [0, 0];
+  const cw = cwm * S, ch = chm * S;
+  const bw = W * .8, bh = H * .86;
   return {
-    W, H, D, band, spineFont, disc, isCase,
+    W, H, D, S, R, disc, isCase, cw, ch,
     obj: `position:absolute;left:50%;top:50%;transform-style:preserve-3d;transform:translateX(${tx}px) rotateX(${rx}deg) rotateY(${ry}deg)`,
     lid: `position:absolute;left:0;top:0;transform-style:preserve-3d;transform:translateX(${-W / 2}px) rotateY(${-lid}deg) translateX(${W / 2}px)`,
-    floor: `position:absolute;left:50%;top:50%;width:${fw}px;height:${fh}px;margin-left:${-fw / 2}px;margin-top:${-fh / 2}px;transform:translateX(${tx}px) rotateX(${rx}deg) translateY(${H / 2 + 10}px) rotateX(90deg) rotateZ(${-ry}deg);background:radial-gradient(closest-side,rgba(0,0,0,.8),rgba(0,0,0,.4) 50%,rgba(0,0,0,0));filter:blur(8px)`,
-    art: `position:absolute;left:${3.2 * S}px;right:${1.4 * S}px;top:${1.3 * S}px;bottom:${1.3 * S}px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)`,
-    hinge: `position:absolute;left:${2.2 * S}px;top:0;bottom:0;width:1px;background:rgba(255,255,255,.14)`,
-    discBox: `position:absolute;left:50%;top:50%;width:${disc}px;height:${disc}px;margin:${-disc / 2}px;border-radius:50%;overflow:hidden;box-shadow:0 3px 10px rgba(0,0,0,.6)`,
-    discHub: `position:absolute;left:50%;top:50%;width:${disc * .36}px;height:${disc * .36}px;margin:${-disc * .18}px;border-radius:50%;background:radial-gradient(circle,#0d0e10 0 ${disc * .075}px,#c9ccd2 ${disc * .075}px ${disc * .09}px,rgba(220,224,230,.85) ${disc * .09}px ${disc * .17}px,rgba(255,255,255,.3) ${disc * .17}px)`,
+    floor: `position:absolute;left:50%;top:50%;width:${fw}px;height:${fh}px;margin-left:${-fw / 2}px;margin-top:${-fh / 2}px;transform:translateX(${tx}px) translateY(${drop}px) rotateX(90deg);background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,.35) 55%,rgba(0,0,0,0));filter:blur(10px);pointer-events:none`,
+    // The insert under the sleeve: the hinge side keeps a wider rim of plastic.
+    art: `position:absolute;left:${2.6 * S}px;right:${1.2 * S}px;top:${1.2 * S}px;bottom:${1.2 * S}px;border-radius:${S * .6}px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)`,
+    backArt: `position:absolute;left:${1.2 * S}px;right:${2.6 * S}px;top:${1.2 * S}px;bottom:${1.2 * S}px;border-radius:${S * .6}px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.25)`,
+    hinge: `position:absolute;left:${1.9 * S}px;top:0;bottom:0;width:${Math.max(1, S * .35)}px;background:linear-gradient(90deg,rgba(255,255,255,.22),rgba(255,255,255,0))`,
+    sleeveLip: `position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 ${Math.max(1, S * .5)}px rgba(255,255,255,.05),inset 0 1px 0 rgba(255,255,255,.18)`,
+    discBox: `position:absolute;left:50%;top:50%;width:${disc}px;height:${disc}px;margin:${-disc / 2}px;border-radius:50%;overflow:hidden;background:radial-gradient(circle,#e9ebee 0 46%,#b9bdc4 49.5%,#dfe2e6 50%);box-shadow:0 3px 10px rgba(0,0,0,.6),inset 0 0 0 1px rgba(0,0,0,.25)`,
+    discLabel: `position:absolute;inset:1.6%;border-radius:50%;overflow:hidden;-webkit-mask:radial-gradient(circle,transparent 0 22.5%,#000 23%);mask:radial-gradient(circle,transparent 0 22.5%,#000 23%)`,
+    discHub: `position:absolute;left:50%;top:50%;width:${disc * .46}px;height:${disc * .46}px;margin:${-disc * .23}px;border-radius:50%;background:radial-gradient(circle,#0d0e10 0 ${disc * .075}px,rgba(255,255,255,.55) ${disc * .075}px ${disc * .085}px,rgba(225,230,236,.35) ${disc * .09}px ${disc * .17}px,rgba(255,255,255,.18) ${disc * .17}px ${disc * .225}px,rgba(0,0,0,.2) ${disc * .225}px)`,
     hubRing: `position:absolute;left:50%;top:50%;width:${disc * .5}px;height:${disc * .5}px;margin:${-disc * .25}px;border-radius:50%;background:repeating-conic-gradient(rgba(255,255,255,.08) 0 8deg,rgba(0,0,0,.2) 8deg 16deg)`,
-    cardWell: `position:absolute;right:${W * .16}px;top:50%;width:${cw + 14}px;height:${ch + 14}px;margin-top:${-(ch + 14) / 2}px;border-radius:5px;background:rgba(0,0,0,.18);box-shadow:inset 0 2px 6px rgba(0,0,0,.35)`,
-    card: `position:absolute;right:${W * .16 + 7}px;top:50%;width:${cw}px;height:${ch}px;margin-top:${-ch / 2}px;border-radius:3px 9px 3px 3px;background:#3b3e45;box-shadow:0 2px 4px rgba(0,0,0,.4)`,
-    clipA: `position:absolute;right:${10 * S}px;top:${12 * S}px;width:${10 * S}px;height:${4 * S}px;border-radius:2px;background:rgba(255,255,255,.09);box-shadow:0 1px 0 rgba(0,0,0,.3)`,
-    clipB: `position:absolute;right:${10 * S}px;bottom:${12 * S}px;width:${10 * S}px;height:${4 * S}px;border-radius:2px;background:rgba(255,255,255,.09);box-shadow:0 1px 0 rgba(0,0,0,.3)`,
+    cardWell: `position:absolute;right:${W * .14}px;top:${g.cart === 'switch' ? H * .12 : (H - ch - 14) / 2}px;width:${cw + 12}px;height:${ch + 12}px;border-radius:${S}px;background:rgba(0,0,0,.2);box-shadow:inset 0 2px 6px rgba(0,0,0,.4)`,
+    card: `position:absolute;right:${W * .14 + 6}px;top:${(g.cart === 'switch' ? H * .12 : (H - ch - 14) / 2) + 6}px;width:${cw}px;height:${ch}px;border-radius:${S * .8}px ${S * (g.cart === 'switch' ? .8 : 2.6)}px ${S * .8}px ${S * .8}px;background:${g.cart === 'switch' ? 'linear-gradient(180deg,#f4f5f6,#d9dbde)' : 'linear-gradient(180deg,#4a4d55,#33363c)'};box-shadow:0 2px 4px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25)`,
+    cardLabel: g.cart === 'switch' ? `position:absolute;left:${S}px;right:${S}px;top:${S}px;height:${ch * .62}px;border-radius:${S * .5}px;overflow:hidden` : `position:absolute;left:${S * 1.4}px;right:${S * 1.4}px;top:${S * 1.6}px;bottom:${S * 5}px;border-radius:${S * .4}px;overflow:hidden`,
+    clipA: `position:absolute;right:${10 * S}px;top:${12 * S}px;width:${10 * S}px;height:${4 * S}px;border-radius:2px;background:rgba(255,255,255,.12);box-shadow:0 1px 0 rgba(0,0,0,.3);z-index:2`,
+    clipB: `position:absolute;right:${10 * S}px;bottom:${12 * S}px;width:${10 * S}px;height:${4 * S}px;border-radius:2px;background:rgba(255,255,255,.12);box-shadow:0 1px 0 rgba(0,0,0,.3);z-index:2`,
+    booklet: `position:absolute;left:${(W - 2 * T - bw) / 2 - S}px;top:${(H - 2 * T - bh) / 2}px;width:${bw}px;height:${bh}px;transform:rotate(-.8deg);border-radius:${S * .4}px;overflow:hidden;background:#ddd;box-shadow:1px 1px 0 #e9e9e9,2px 2px 0 #d6d6d6,3px 3px 0 #c4c4c4,4px 4px 0 #b3b3b3,8px 10px 18px rgba(0,0,0,.55)`,
     body, lidF
   };
 }
@@ -462,59 +488,148 @@ function paint(){
   m.lidF.forEach((f,k)=>{const p=parts.lidF[k];p.el.style.cssText=f.st;p.sh.style.cssText=f.sh;if(p.sp)p.sp.style.cssText=f.sp});
   const hide=pose.lid>4;parts.nbs.forEach(b=>{b.style.opacity=hide?"0":"";b.style.pointerEvents=hide?"none":""});
 }
+/* The printed spine of each system's case or box, the way the real ones are laid out: a
+   logo band at the top, the title reading down, and on Nintendo's own a red Nintendo pill at
+   the foot. Sizes are millimetres. Nothing here is an image: it is drawn, so it scales. */
+const SPINE={
+  GC:{bg:"#0d0d0f",ink:"#f3f3f4",band:{h:30,bg:"#0d0d0f",ink:"#f3f3f4",text:"NINTENDO GAMECUBE",icon:"cube"},foot:"nintendo"},
+  Wii:{bg:"#ffffff",ink:"#1a1b1f",band:{h:22,bg:"#ffffff",ink:"#8f959c",text:"Wii",big:1,rule:"#c9ccd1"},foot:"nintendo"},
+  WiiU:{bg:"#ffffff",ink:"#1a1b1f",band:{h:24,bg:"#0098d0",ink:"#ffffff",text:"Wii U",big:1},foot:"nintendo"},
+  NSW:{bg:"#ffffff",ink:"#1a1b1f",band:{h:30,bg:"#e60012",ink:"#ffffff",text:"NINTENDO SWITCH",icon:"switch"},foot:"rating"},
+  DS:{bg:"#ffffff",ink:"#1a1b1f",band:{h:24,bg:"#d4d6da",ink:"#2a2c31",text:"NINTENDO DS",rule:"#1a1b1f"},foot:"nintendo"},
+  "3DS":{bg:"#ffffff",ink:"#1a1b1f",band:{h:24,bg:"#ce1126",ink:"#ffffff",text:"NINTENDO 3DS"},foot:"nintendo"},
+  PS2:{bg:"#0b0c10",ink:"#f3f3f4",band:{h:30,bg:"#0b0c10",ink:"#ffffff",text:"PlayStation 2",rule:"#2f5fd0",icon:"ps"},foot:"rating"},
+  X360:{bg:"#ffffff",ink:"#1a1b1f",band:{h:28,bg:"linear-gradient(180deg,#7fd23c,#2c8a1a)",ink:"#ffffff",text:"XBOX 360",icon:"orb"},foot:"rating"},
+  PS1:{bg:"#0b0c10",ink:"#f3f3f4",band:{h:24,bg:"#0b0c10",ink:"#ffffff",text:"PlayStation",icon:"ps"},foot:""},
+  N64:{bg:"#101012",ink:"#ffffff",art:1,band:{h:26,bg:"#101012",ink:"#ffffff",text:"NINTENDO 64",icon:"n64"},foot:"nintendo"},
+  GBA:{bg:"#26245e",ink:"#ffffff",art:1,band:{h:24,bg:"#26245e",ink:"#ffffff",text:"GAME BOY ADVANCE"},foot:"nintendo"},
+  GB:{bg:"#4b4c55",ink:"#ffffff",art:1,band:{h:22,bg:"#4b4c55",ink:"#ffffff",text:"GAME BOY"},foot:"nintendo"},
+  GBC:{bg:"#3a2a6e",ink:"#ffffff",art:1,band:{h:22,bg:"linear-gradient(180deg,#d8304a,#f1a227 30%,#3fae4d 55%,#2c62c9 80%,#7a3fb5)",ink:"#ffffff",text:"GAME BOY COLOR"},foot:"nintendo"},
+  SNES:{bg:"#1c1b22",ink:"#ffffff",art:1,band:{h:24,bg:"#1c1b22",ink:"#ffffff",text:"SUPER NINTENDO"},foot:"nintendo"}
+};
+const ICON={
+  cube:'<svg viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7z" fill="#6a5bd8"/><path d="M12 2l9 5-9 5-9-5z" fill="#8b7ff0"/><path d="M12 12v10l-9-5V7z" fill="#4a3fb0"/><path d="M12 7.5l4.5 2.5v5L12 17.5 7.5 15v-5z" fill="#0d0d0f"/></svg>',
+  switch:'<svg viewBox="0 0 24 24"><rect x="3" y="2" width="8" height="20" rx="4" fill="none" stroke="#fff" stroke-width="2"/><rect x="13" y="2" width="8" height="20" rx="4" fill="#fff"/><circle cx="7" cy="7" r="1.6" fill="#fff"/><circle cx="17" cy="15" r="1.6" fill="#e60012"/></svg>',
+  orb:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><path d="M6 6c3 1 4.5 3 6 5 1.5-2 3-4 6-5-2 3-3.5 4.5-4.5 6 1 1.5 2.5 3 4.5 6-3-1-4.5-3-6-5-1.5 2-3 4-6 5 2-3 3.5-4.5 4.5-6C9.5 10.5 8 9 6 6z" fill="#2c8a1a"/></svg>',
+  ps:'<svg viewBox="0 0 24 24"><path d="M9 3v16l3.5 1.2V7c0-.8.4-1.3 1-1.1.8.2.9 1 .9 1.8v5.3c2.2 1 4-.1 4-3 0-3-1-4.3-4.1-5.3C12.7 3.9 10.7 3.3 9 3z" fill="#fff"/><path d="M3 17c-1.5.9-.9 2 1.7 2.6 2 .5 4 .4 5.6-.1v-1.9c-1.3.5-2.8.6-4 .2-1-.3-.8-.8.3-1.2l3.7-1.3v-2L3 17z" fill="#fff"/></svg>',
+  n64:'<svg viewBox="0 0 24 24"><path d="M2 4l5 3v13l-5-3z" fill="#e4252b"/><path d="M7 7l5-3v13l-5 3z" fill="#2fa64a"/><path d="M12 4l5 3v13l-5-3z" fill="#f2b705"/><path d="M17 7l5-3v13l-5 3z" fill="#1f5fc8"/></svg>'
+};
+function spineArt(e,s,g,w,h,S){
+  const sp=SPINE[g.sys]||{bg:s.sp[0],ink:s.sp[1],band:{h:24,bg:s.c,ink:"#fff",text:s.caps}};
+  const box=(css)=>{const b=document.createElement("div");b.style.cssText=css;return b};
+  const base=box("position:absolute;inset:0;background:"+sp.bg);e.appendChild(base);
+  // A carton's sides carry the art round the corner; under the print it is the cover, dimmed.
+  if(sp.art&&g.cover){const i=document.createElement("img");i.src=g.cover.src;i.alt="";i.draggable=false;i.style.cssText="position:absolute;top:0;height:100%;left:-200%;width:500%;object-fit:cover;filter:blur(6px) brightness(.45) saturate(1.2)";e.appendChild(i);e.appendChild(box("position:absolute;inset:0;background:"+sp.bg+";opacity:.55"))}
+  const bh=Math.min(sp.band.h*S,h*.3);
+  const band=box("position:absolute;left:0;right:0;top:0;height:"+bh+"px;background:"+sp.band.bg+";display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:"+(S*1.2)+"px;padding-top:"+(S*2)+"px;overflow:hidden;"+(sp.band.rule?"border-bottom:"+Math.max(1,S*.5)+"px solid "+sp.band.rule:""));
+  if(sp.band.icon){const ic=box("flex:none;width:"+Math.min(w*.62,S*7)+"px;height:"+Math.min(w*.62,S*7)+"px");ic.innerHTML=ICON[sp.band.icon];ic.firstChild.style.cssText="width:100%;height:100%;display:block";band.appendChild(ic)}
+  const lt=document.createElement("span");lt.textContent=sp.band.text;
+  const lf=sp.band.big?Math.min(w*.5,S*4.6):Math.min(w*.3,S*2.3);
+  lt.style.cssText="writing-mode:vertical-rl;font:"+(sp.band.big?"700":"800")+" "+lf.toFixed(1)+"px/1 "+(sp.band.big?"Inter":"Archivo")+",Inter,sans-serif;font-stretch:112%;letter-spacing:"+(sp.band.big?".02em":".1em")+";color:"+sp.band.ink+";white-space:nowrap";
+  band.appendChild(lt);e.appendChild(band);
+  const fh=sp.foot?Math.min(S*14,h*.14):0;
+  if(sp.foot==="nintendo"){const p=box("position:absolute;left:50%;bottom:"+(S*2.5)+"px;width:"+Math.min(w*.62,S*5.2)+"px;height:"+(S*11)+"px;transform:translateX(-50%);border-radius:"+(S*3)+"px;background:#e4000f;display:flex;align-items:center;justify-content:center");const t=document.createElement("span");t.textContent="Nintendo";t.style.cssText="writing-mode:vertical-rl;font:700 "+Math.min(w*.26,S*2.2).toFixed(1)+"px Inter,sans-serif;color:#fff";p.appendChild(t);e.appendChild(p)}
+  else if(sp.foot==="rating"){const r=box("position:absolute;left:50%;bottom:"+(S*2.5)+"px;width:"+Math.min(w*.55,S*5)+"px;height:"+(S*7)+"px;transform:translateX(-50%);background:#fff;border:"+Math.max(1,S*.4)+"px solid #111;border-radius:"+(S*.4)+"px");e.appendChild(r)}
+  // The title: as large as the spine allows, then a second line, never cut off.
+  const room=h-bh-fh-S*6,len=Math.max(1,g.title.length);
+  let fs=Math.min(w*.46,S*5.2,room/(len*.6)),two=false;
+  if(fs<w*.24){fs=Math.min(w*.3,2*room/(len*.6));two=true}
+  const ta=box("position:absolute;left:0;right:0;top:"+(bh+S*3)+"px;bottom:"+(fh+S*3)+"px;display:flex;align-items:center;justify-content:center");
+  const tt=document.createElement("span");tt.textContent=g.title;
+  tt.style.cssText="writing-mode:vertical-rl;font:800 "+Math.max(5,fs).toFixed(1)+"px/1.08 Archivo,Inter,sans-serif;font-stretch:112%;color:"+sp.ink+";text-align:center;"+(two?"max-height:"+room+"px":"white-space:nowrap");
+  ta.appendChild(tt);e.appendChild(ta);
+}
+/* A carton's top: the logo band and the title, across. */
+function topArt(e,s,g,w,h,S){
+  const sp=SPINE[g.sys]||{bg:s.sp[0],ink:s.sp[1],band:{h:24,bg:s.c,ink:"#fff",text:s.caps}};
+  const box=(css)=>{const b=document.createElement("div");b.style.cssText=css;return b};
+  e.appendChild(box("position:absolute;inset:0;background:"+sp.bg));
+  if(g.cover){const i=document.createElement("img");i.src=g.cover.src;i.alt="";i.draggable=false;i.style.cssText="position:absolute;left:0;width:100%;top:-250%;height:600%;object-fit:cover;filter:blur(6px) brightness(.45) saturate(1.2)";e.appendChild(i);e.appendChild(box("position:absolute;inset:0;background:"+sp.bg+";opacity:.55"))}
+  const bw=Math.min(sp.band.h*S*1.2,w*.3);
+  const band=box("position:absolute;left:0;top:0;bottom:0;width:"+bw+"px;background:"+sp.band.bg+";display:flex;align-items:center;justify-content:center;gap:"+S+"px;padding:0 "+S+"px");
+  if(sp.band.icon){const ic=box("flex:none;width:"+Math.min(h*.55,S*6)+"px;height:"+Math.min(h*.55,S*6)+"px");ic.innerHTML=ICON[sp.band.icon];ic.firstChild.style.cssText="width:100%;height:100%;display:block";band.appendChild(ic)}
+  const lt=document.createElement("span");lt.textContent=sp.band.text;lt.style.cssText="font:800 "+Math.min(h*.22,S*2.4).toFixed(1)+"px/1.05 Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.06em;color:"+sp.band.ink+";text-align:center";band.appendChild(lt);e.appendChild(band);
+  const t=box("position:absolute;left:"+(bw+S*3)+"px;right:"+(S*3)+"px;top:0;bottom:0;display:flex;align-items:center;font:800 "+Math.min(h*.42,S*5,(w-bw)/(g.title.length*.62)).toFixed(1)+"px/1 Archivo,Inter,sans-serif;font-stretch:112%;color:"+sp.ink+";white-space:nowrap");
+  t.textContent=g.title;e.appendChild(t);
+}
+/* The back when no scan of the real one exists: laid out the way backs are, a system band,
+   the art, screenshots when there are some, the small print, and the barcode. */
+function madeBack(bb,s,g,m,shots){
+  const box=(css)=>{const b=document.createElement("div");b.style.cssText=css;return b};
+  const S=m.S,W=m.W;
+  if(g.cover){const i=document.createElement("img");i.src=g.cover.src;i.alt="";i.draggable=false;i.style.cssText="position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(18px) saturate(1.25) brightness(.38)";bb.appendChild(i)}
+  const sp=SPINE[g.sys];
+  const band=box("position:relative;height:"+(S*9)+"px;background:"+(sp?sp.band.bg:s.c)+";display:flex;align-items:center;gap:"+(S*1.5)+"px;padding:0 "+(S*4)+"px;font:800 "+(S*3)+"px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.12em;color:"+(sp?sp.band.ink:"#fff")+";white-space:nowrap;overflow:hidden");
+  if(sp&&sp.band.icon){const ic=box("flex:none;width:"+(S*5.5)+"px;height:"+(S*5.5)+"px");ic.innerHTML=ICON[sp.band.icon];ic.firstChild.style.cssText="width:100%;height:100%;display:block";band.appendChild(ic)}
+  band.append(sp?sp.band.text:s.caps);bb.appendChild(band);
+  const body=box("position:relative;padding:"+(S*5)+"px "+(S*5)+"px 0;display:flex;flex-direction:column;gap:"+(S*3)+"px;color:#fff");
+  const t=document.createElement("div");t.textContent=g.title;t.style.cssText="font:900 "+Math.min(S*8,W*.08)+"px/1.02 Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:-.01em;text-wrap:balance";body.appendChild(t);
+  if(shots&&shots.length){
+    const row=box("display:grid;grid-template-columns:repeat("+Math.min(shots.length,2)+",1fr);gap:"+(S*2.5)+"px");
+    shots.slice(0,m.H>m.W*1.1?4:2).forEach(src=>{const i=document.createElement("img");i.src=src;i.alt="";i.draggable=false;i.style.cssText="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:"+(S*.6)+"px;box-shadow:0 0 0 "+Math.max(1,S*.4)+"px rgba(255,255,255,.85),0 4px 10px rgba(0,0,0,.5)";row.appendChild(i)});
+    body.appendChild(row);
+  }
+  // Small print stands in as grey rules, the way it reads from arm's length.
+  const fine=box("display:flex;flex-direction:column;gap:"+(S*1.1)+"px;margin-top:"+S+"px");
+  [92,100,84,96,60].forEach(p=>fine.appendChild(box("height:"+Math.max(1,S*.7)+"px;width:"+p+"%;background:rgba(255,255,255,.28);border-radius:1px")));
+  body.appendChild(fine);bb.appendChild(body);
+  if(m.H>=260){const bc=box("position:absolute;right:"+(S*4)+"px;bottom:"+(S*4)+"px;width:"+(S*22)+"px;height:"+(S*10)+"px;background:#f3f3f4;padding:"+(S*1.2)+"px "+(S*1.5)+"px;box-sizing:border-box");bc.appendChild(box("width:100%;height:100%;background:repeating-linear-gradient(90deg,#111 0 2px,transparent 2px 3px,#111 3px 4px,transparent 4px 6px,#111 6px 9px,transparent 9px 10px)"));bb.appendChild(bc)}
+}
+/* Where the dump lives, as a white label stuck on the sleeve, the way a shop prices a case. */
+function sticker(m,d){
+  const S=m.S,b=document.createElement("div");
+  const w=Math.min(m.W*.56,S*62);
+  b.style.cssText="position:absolute;left:"+(S*4)+"px;bottom:"+(S*4)+"px;width:"+w+"px;background:#fbfaf6;color:#15161a;border-radius:"+(S*.7)+"px;padding:"+(S*1.6)+"px "+(S*2)+"px;box-shadow:0 1px 2px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);transform:rotate(-1.5deg);z-index:2";
+  const k=document.createElement("div");k.textContent=("ON "+server).toUpperCase()+(d.length>1?" · "+d.length+" FILES":"")+(total(d)!=null?" · "+MB(total(d)):"");k.style.cssText="font:800 "+Math.max(6,S*1.7).toFixed(1)+"px Inter,sans-serif;letter-spacing:.1em;color:#6b6e75";b.appendChild(k);
+  const p=document.createElement("div");p.textContent=d[0].path;p.style.cssText="font:600 "+Math.max(6,S*2).toFixed(1)+"px/1.3 'JetBrains Mono',ui-monospace,monospace;margin-top:"+(S*.6)+"px;overflow-wrap:anywhere";b.appendChild(p);
+  return b;
+}
 function face(f,g,m,s,d){
   const e=el("div");
-  const k=f.kind,img=(css)=>{const i=el("img");i.src=g.cover?g.cover.src:"";i.alt="";i.draggable=false;i.style.cssText=css;return i};
+  const k=f.kind,S=m.S;
+  const img=(src,css)=>{const i=el("img");i.src=src;i.alt="";i.draggable=false;i.style.cssText=css;return i};
   const box=(css)=>{const b=el("div");b.style.cssText=css;return b};
+  const key=g.sys+"|"+g.title,back=BACKS[key];
   if(k==="boxart"||k==="art"){
     const wrap=k==="art"?box(m.art):e;
-    if(g.cover)wrap.appendChild(img("width:100%;height:100%;object-fit:fill;display:block"+(k==="boxart"?";position:absolute;inset:0":"")));
+    if(g.cover)wrap.appendChild(img(g.cover.src,"width:100%;height:100%;object-fit:fill;display:block"+(k==="boxart"?";position:absolute;inset:0":"")));
     else{const gn=el("div","gen");gn.style.cssText="position:absolute;inset:0;--c:"+s.c;gn.appendChild(el("b",null,s.caps));gn.appendChild(el("span",null,g.title));gn.lastChild.style.fontSize="22px";wrap.appendChild(gn)}
-    if(k==="art"){e.appendChild(wrap);e.appendChild(box(m.hinge))}
-  }else if(k==="spine"){
-    e.appendChild(box("position:absolute;inset:0;background:"+s.sp[0]));
-    const band=Math.round(Math.min(56,m.H*.15));
-    const bf=Math.max(8,Math.min(11,m.D*.3));
-    const tb=box("position:absolute;left:0;right:0;top:0;height:"+band+"px;background:"+s.c+";display:flex;align-items:center;justify-content:center;overflow:hidden");
-    const code={GC:"GAMECUBE",NSW:"SWITCH",WiiU:"Wii U",X360:"XBOX 360"}[g.sys]||g.sys;
-    const ct=el("span",null,code);ct.style.cssText="writing-mode:vertical-rl;transform:rotate(180deg);font:800 "+bf+"px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.08em;color:#fff;white-space:nowrap";tb.appendChild(ct);e.appendChild(tb);
-    // The title fits the spine: smaller first, then a second column, never cut off.
-    const room=m.H-band-14,fs0=Math.max(9,Math.min(m.D*.42,15));let fs=Math.min(fs0,room/(g.title.length*.62));let cols=1;
-    if(fs<8){fs=Math.min(fs0,2*room/(g.title.length*.62),(m.D-4)/2.3);cols=2}
-    const tt=box("position:absolute;left:0;right:0;top:"+band+"px;bottom:6px;display:flex;align-items:center;justify-content:center");
-    const tx=el("span",null,g.title);tx.style.cssText="writing-mode:vertical-rl;font:800 "+Math.max(6,fs).toFixed(1)+"px/1.1 Archivo,Inter,sans-serif;font-stretch:112%;color:"+s.sp[1]+";"+(cols>1?"max-height:"+room+"px;text-align:center":"white-space:nowrap");tt.appendChild(tx);e.appendChild(tt);
-    e.appendChild(box("position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.45),rgba(0,0,0,0) 22%,rgba(255,255,255,.10) 50%,rgba(0,0,0,0) 78%,rgba(0,0,0,.45))"));
-  }else if(k==="boxtop"){
-    if(g.cover)e.appendChild(img("position:absolute;left:0;top:-300%;width:100%;height:700%;object-fit:cover;filter:blur(12px) brightness(.55)"));
-    e.appendChild(box("position:absolute;left:0;top:0;bottom:0;width:22%;background:"+s.c));
+    if(k==="art"){e.appendChild(wrap);e.appendChild(box(m.hinge));e.appendChild(box(m.sleeveLip))}
+    else e.appendChild(box("position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 100% at 50% 40%,rgba(0,0,0,0) 60%,rgba(0,0,0,.18))"));
+  }else if(k==="spine"||k==="spine2"){
+    spineArt(e,s,g,f.w,f.h,S);
+    // Round the spine: dark at both edges, a highlight just off centre.
+    e.appendChild(box("position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,"+(m.isCase?.5:.25)+"),rgba(0,0,0,0) 20%,rgba(255,255,255,"+(m.isCase?.12:.05)+") 45%,rgba(0,0,0,0) 75%,rgba(0,0,0,"+(m.isCase?.5:.25)+"))"));
+  }else if(k==="boxtop"||k==="boxbot"){
+    topArt(e,s,g,f.w,f.h,S);
   }else if(k==="back"){
-    const bb=box("position:absolute;inset:"+(m.isCase?7:0)+"px;border-radius:"+(m.isCase?3:2)+"px;overflow:hidden;background:#111");
-    if(g.cover)bb.appendChild(img("position:absolute;inset:-10%;width:120%;height:120%;object-fit:cover;filter:blur(18px) saturate(1.2) brightness(.35)"));
-    const band=box("position:relative;height:22px;background:"+s.c+";display:flex;align-items:center;padding:0 12px;font:800 10px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.12em;color:#fff;white-space:nowrap;overflow:hidden");band.textContent=s.caps;bb.appendChild(band);
-    const body=box("position:relative;padding:12px 14px;display:flex;flex-direction:column;gap:8px;color:#fff");
-    const t=el("div",null,g.title);t.style.cssText="font:900 "+(m.W<200?14:19)+"px/1.05 Archivo,Inter,sans-serif;font-stretch:112%";body.appendChild(t);
-    if(d&&d.length){
-      const on=el("div",null,"ON "+server.toUpperCase());on.style.cssText="font:700 9px Inter,sans-serif;letter-spacing:.14em;color:rgba(255,255,255,.6)";body.appendChild(on);
-      const pth=el("div",null,d[0].path);pth.style.cssText="font:600 10px/1.35 'JetBrains Mono',monospace;background:rgba(0,0,0,.35);padding:6px 8px;border-radius:4px;overflow-wrap:anywhere";body.appendChild(pth);
-      const w=el("div",null,"Plays on "+(s.phone?"Steam Deck · iPhone":"Steam Deck"));w.style.cssText="font:600 11px Inter,sans-serif";body.appendChild(w);
-    }else if(!g.hunt){const n=el("div",null,ROMS?"Not on the NAS yet":"");n.style.cssText="font:600 11px Inter,sans-serif;color:#ffc56b";body.appendChild(n)}
-    bb.appendChild(body);
-    // A small box has no room for the sticker: the text comes first.
-    if(m.H>=280){const bc=box("position:absolute;left:14px;bottom:12px;width:64px;height:24px;background:#f3f3f4;padding:3px 4px;box-sizing:border-box");bc.appendChild(box("width:100%;height:100%;background:repeating-linear-gradient(90deg,#111 0 2px,transparent 2px 3px,#111 3px 4px,transparent 4px 6px,#111 6px 9px,transparent 9px 10px)"));bb.appendChild(bc)}
-    if(m.H>=280&&d&&d.length&&total(d)!=null){const sz=el("div",null,MB(total(d)));sz.style.cssText="position:absolute;right:14px;bottom:14px;font:600 10px Inter,sans-serif;color:rgba(255,255,255,.7)";bb.appendChild(sz)}
+    const bb=m.isCase?box(m.backArt+";background:#111"):box("position:absolute;inset:0;overflow:hidden;background:#111");
+    if(back)bb.appendChild(img(back.src,"position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block"));
+    else madeBack(bb,s,g,m,SHOTS[key]||null);
     e.appendChild(bb);
+    if(m.isCase){e.appendChild(box(m.sleeveLip));e.appendChild(box(m.hinge.replace("left:","right:").replace("90deg","270deg")))}
+    if(d&&d.length)e.appendChild(sticker(m,d));
   }else if(k==="tray"){
     if(m.disc){
       e.appendChild(box(m.hubRing));const db=box(m.discBox);
-      if(g.cover)db.appendChild(img("width:100%;height:100%;object-fit:cover;display:block"));else db.style.background="linear-gradient(135deg,#c9ccd2,#7d828c)";
-      db.appendChild(box("position:absolute;inset:0;background:conic-gradient(from 200deg,rgba(255,255,255,0),rgba(255,255,255,.35) 40deg,rgba(255,255,255,0) 90deg,rgba(255,255,255,0) 200deg,rgba(255,255,255,.25) 240deg,rgba(255,255,255,0) 290deg)"));
+      const lab=box(m.discLabel);
+      if(g.cover)lab.appendChild(img(g.cover.src,"width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block"));else lab.style.background="linear-gradient(135deg,#c9ccd2,#7d828c)";
+      db.appendChild(lab);
+      db.appendChild(box("position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 200deg,rgba(255,255,255,0),rgba(255,255,255,.32) 40deg,rgba(255,255,255,0) 90deg,rgba(255,255,255,0) 200deg,rgba(255,255,255,.22) 240deg,rgba(255,255,255,0) 290deg)"));
       db.appendChild(box(m.discHub));e.appendChild(db);
-    }else if(s.geo.media==="card"){
+    }else if(m.cw){
       e.appendChild(box(m.cardWell));const c=box(m.card);
-      if(g.cover)c.appendChild(img("position:absolute;left:3px;right:3px;top:4px;bottom:9px;width:calc(100% - 6px);height:calc(100% - 13px);object-fit:cover;border-radius:2px"));
+      const lab=box(m.cardLabel);if(g.cover)lab.appendChild(img(g.cover.src,"width:100%;height:100%;object-fit:cover;object-position:50% 40%;display:block"));c.appendChild(lab);
       e.appendChild(c);
     }
-  }else if(k==="lidin"){e.appendChild(box(m.clipA));e.appendChild(box(m.clipB))}
+  }else if(k==="lidin"){
+    // The manual, held in the lid by its clips.
+    const bk=box(m.booklet);
+    if(g.cover)bk.appendChild(img(g.cover.src,"width:100%;height:100%;object-fit:fill;display:block;filter:saturate(.9) brightness(.96)"));
+    const ib=box("position:absolute;left:0;right:0;bottom:0;height:"+(S*7)+"px;background:rgba(255,255,255,.94);display:flex;align-items:center;justify-content:center;font:800 "+(S*2.4)+"px Archivo,Inter,sans-serif;font-stretch:112%;letter-spacing:.14em;color:#1a1b1f");ib.textContent="INSTRUCTION BOOKLET";bk.appendChild(ib);
+    bk.appendChild(box("position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,0) 6%,rgba(255,255,255,.06) 50%,rgba(0,0,0,0))"));
+    e.appendChild(bk);e.appendChild(box(m.clipA));e.appendChild(box(m.clipB));
+  }
   const sh=el("div");e.appendChild(sh);
   let sp=null;if(f.sp){sp=el("div");e.appendChild(sp)}
   return {el:e,sh,sp};

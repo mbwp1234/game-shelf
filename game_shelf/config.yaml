@@ -1,5 +1,5 @@
 name: Game Shelf
-version: "0.2.1"
+version: "0.3.0"
 slug: game_shelf
 description: A cover wall of your game collection and a hunt list, read from a folder you choose.
 url: https://github.com/mbwp1234/game-shelf
