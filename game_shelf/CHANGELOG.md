@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0
+- New look: a quiet header (title, search with a / shortcut, hunt list, play something) over a row that jumps to each system.
+- Boxes stand on shelves at their real sizes, one scrolling plank per system.
+- A game opens as a 3D case or box: drag to turn it, Spin, Flip to the back, Open a case to the disc or card, and walk the shelf by its spines.
+- Where it lives: the dump's folder and file on the NAS, from `roms.json`, with Copy path.
+- Play it on: Steam Deck (EmuDeck) and iPhone (Delta), each with its emulator, whether it's ready, and the steps.
+- Each shelf says whether every game on it has a dump on the NAS.
+- The size slider, the A–Z sort and the light theme are gone.
+
 ## 0.1.0
 - First release: the cover wall and hunt list as a Home Assistant app with a sidebar panel.
 - The collection is read from `data_dir`; the app carries no games of its own.
