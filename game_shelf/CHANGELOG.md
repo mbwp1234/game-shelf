@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+- Home moves to the bottom left corner on a phone, where every other house app keeps it.
+- Home goes back to the dashboard page you left (same tab, same place on the page) instead of always opening the top of Home.
+- The title fits beside the header buttons on a phone.
+
 ## 0.3.1
 - Inside the cases: moulded walls give an open case depth, the disc sits on the case's spindle with a clear rim and a rainbow data ring whose light turns as you rotate it, a paper insert is tucked behind the manual, the system name is moulded into the tray, and DS and Switch cards carry their ridges.
 
