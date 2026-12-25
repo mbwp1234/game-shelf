@@ -45,6 +45,8 @@ const post = (u, b) => json(u, { method: "POST", headers: { "Content-Type": "app
 check("page: no personal title", !/\bBrian\b|\bPurdy\b/.test(PAGE));
 check("page: house drawer pasted exactly once", PAGE.split("house-drawer v1 BEGIN").length === 2 && PAGE.split("house-drawer v1 END").length === 2);
 check("page: menu button is wired", /getElementById\("hamenu"\)\.onclick=/.test(PAGE));
+check("page: home goes back to the dashboard page you left", PAGE.includes("window.PurdyHouseDrawer.home()"));
+check("page: home sits bottom left, not in the header", /\.homeorb\{position:fixed;left:/.test(PAGE) && PAGE.indexOf('id="homeorb"') < PAGE.indexOf('<header class="top">'));
 check("page: home orb is wired", /getElementById\("homeorb"\)\.onclick=/.test(PAGE));
 check("page: kiosk subscribe asks for safe areas", /kioskMode:true,handleSafeArea:true/.test(PAGE));
 check("page: insets read through --sa-*", !/[^(]env\(safe-area-inset/.test(PAGE.replace(/var\(--sa-\w+,env\(safe-area-inset-\w+,0px\)\)/g, "")));
