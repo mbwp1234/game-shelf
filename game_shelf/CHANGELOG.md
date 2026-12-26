@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+- The same bar as every other house app: Home on the left, Shelf, Hunt and Pick one in the middle, Apps on the right. On a desk it is a rail down the left.
+- The header is the title, the search and the systems. Nothing else.
+
 ## 0.4.0
 - Home moves to the bottom left corner on a phone, where every other house app keeps it.
 - Home goes back to the dashboard page you left (same tab, same place on the page) instead of always opening the top of Home.
