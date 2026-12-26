@@ -43,18 +43,16 @@ const post = (u, b) => json(u, { method: "POST", headers: { "Content-Type": "app
 
 /* ---- page ---- */
 check("page: no personal title", !/\bBrian\b|\bPurdy\b/.test(PAGE));
-check("page: house drawer pasted exactly once", PAGE.split("house-drawer v1 BEGIN").length === 2 && PAGE.split("house-drawer v1 END").length === 2);
-check("page: menu button is wired", /getElementById\("hamenu"\)\.onclick=/.test(PAGE));
-check("page: home goes back to the dashboard page you left", PAGE.includes("window.PurdyHouseDrawer.home()"));
-check("page: home sits bottom left, not in the header", /\.homeorb\{position:fixed;left:/.test(PAGE) && PAGE.indexOf('id="homeorb"') < PAGE.indexOf('<header class="top">'));
-check("page: home orb is wired", /getElementById\("homeorb"\)\.onclick=/.test(PAGE));
+check("page: house bar pasted exactly once", PAGE.split("house-nav v3 BEGIN").length === 2 && PAGE.split("house-nav v3 END").length === 2);
+check("page: the bar carries the shelf, the hunt list and a pick", /window\.PurdyHouse\.bar\(o\)/.test(PAGE) && /key:"shelf"/.test(PAGE) && /key:"hunt"/.test(PAGE) && /key:"play"/.test(PAGE));
+check("page: the page clears the bar and the rail", PAGE.includes("var(--house-b,0px)") && PAGE.includes("var(--house-l,0px)"));
 check("page: kiosk subscribe asks for safe areas", /kioskMode:true,handleSafeArea:true/.test(PAGE));
 check("page: insets read through --sa-*", !/[^(]env\(safe-area-inset/.test(PAGE.replace(/var\(--sa-\w+,env\(safe-area-inset-\w+,0px\)\)/g, "")));
 check("page: marks go through api/got", PAGE.includes('api("POST","api/got"'));
 check("page: localStorage marks handed over", PAGE.includes("ops:old.map"));
 check("page: missing data has its own message", PAGE.includes("reach the games folder"));
 // The pasted drawer is verbatim from its canonical copy (its one `|| 0` is a timestamp); the rest is ours.
-const OURS = PAGE.replace(/\/\* house-drawer v1 BEGIN[\s\S]*house-drawer v1 END \*\//, "");
+const OURS = PAGE.replace(/\/\* house-nav v3 BEGIN[\s\S]*house-nav v3 END \*\//, "");
 check("page: no zero-hiding defaults", !/\?\? 0\)|\|\| 0\)/.test(OURS));
 check("page: only relative URLs for data", !/["'(]\/(games\.js|covers\/|api\/)/.test(PAGE));
 for (const m of PAGE.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)) {
