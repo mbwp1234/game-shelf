@@ -42,7 +42,7 @@ const post = (u, b) => json(u, { method: "POST", headers: { "Content-Type": "app
 { const before = fail; check("deliberate failure (expected, proves the harness counts)", false); check("harness counts a false assertion", fail === before + 1); fail = before; pass--; }
 
 /* ---- page ---- */
-check("page: no personal title", !/\bAlex\b|\bExample\b/.test(PAGE));
+check("page: the title is the app's name alone", /<title>Game Shelf<\/title>/.test(PAGE));
 check("page: house bar pasted exactly once", PAGE.split("house-nav v3 BEGIN").length === 2 && PAGE.split("house-nav v3 END").length === 2);
 check("page: the bar carries the shelf, the hunt list and a pick", /window\.PurdyHouse\.bar\(o\)/.test(PAGE) && /key:"shelf"/.test(PAGE) && /key:"hunt"/.test(PAGE) && /key:"play"/.test(PAGE));
 check("page: the page clears the bar and the rail", PAGE.includes("var(--house-b,0px)") && PAGE.includes("var(--house-l,0px)"));
